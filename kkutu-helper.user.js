@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kkutu Word Helper
 // @namespace    https://github.com/4330cfHelioChrome/kkutu-helper
-// @version      1.10.1
+// @version      1.11.0
 // @description  Reads the current chain letter on Kkutu and lists usable words.
 // @match        https://kkutu.io/*
 // @match        https://kkutu.kr/*
@@ -85,10 +85,13 @@
   let locked = new Set(), lockedKey = '';
   const lockCnt = new Map(); // start letter -> number of playable follow-up words
   const hasLocked = (w) => locked.size > 0 && [...w].some(ch => locked.has(ch));
+  // The game rejects most words ending in 하다, so they are hidden by default (checkbox in the panel).
+  let hideHada = true, lastHada = true, reqLetters = '';
+  const bad = (w) => hasLocked(w) || (hideHada && w.endsWith('하다'));
   const cnt = (c) => {
     const a = index.get(c) || [];
-    if (!locked.size) return a.length;
-    if (!lockCnt.has(c)) lockCnt.set(c, a.filter(w => !hasLocked(w)).length);
+    if (!locked.size && !hideHada) return a.length;
+    if (!lockCnt.has(c)) lockCnt.set(c, a.filter(w => !bad(w)).length);
     return lockCnt.get(c);
   };
   const followers = (w) => starts(w[w.length - 1]).reduce((n, c) => n + cnt(c), 0);
@@ -134,7 +137,7 @@
   const p = document.createElement('div');
   p.id = 'kh-panel';
   p.innerHTML = `
-    <div id="kh-head"><span>Kkutu Helper <small style="font-weight:normal;color:#999">v1.10.1</small> <span id="kh-char"></span></span><span><button id="kh-pick" title="Pick the on-screen letter">Pick</button><button id="kh-min">_</button></span></div>
+    <div id="kh-head"><span>Kkutu Helper <small style="font-weight:normal;color:#999">v1.11.0</small> <span id="kh-char"></span></span><span><button id="kh-pick" title="Pick the on-screen letter">Pick</button><button id="kh-min">_</button></span></div>
     <div id="kh-src"></div>
     <div id="kh-count" style="font-size:11px;color:#999"></div>
     <div id="kh-body" style="display:contents">
@@ -143,6 +146,7 @@
         <select id="kh-sort"><option value="long">긴 순</option><option value="short">짧은 순</option><option value="kill">방어단어 적은 순</option><option value="abc">가나다순</option></select></div>
       <div id="kh-row"><input id="kh-min-len" type="number" min="2" value="2" title="min length">
         <input id="kh-max-len" type="number" min="2" placeholder="max" title="max length"><input id="kh-filter" placeholder="ends with"></div>
+      <div id="kh-hada-row" style="font-size:11px;color:#ccc"><label><input type="checkbox" id="kh-hada" checked> Hide ~하다 words (game rejects most)</label></div>
       <div id="kh-mission-row"><label><input type="checkbox" id="kh-mprio" checked> Prioritize mission words</label><div id="kh-missions"></div></div>
       <div id="kh-shield-row"><label><input type="checkbox" id="kh-shield-hide" checked> Hide killer words when shield</label><label><input type="checkbox" id="kh-shield-force"> Force shield</label><span id="kh-shield-state"></span><span id="kh-locks"></span></div>
       <button id="kh-lists-btn">Word lists</button>
@@ -236,9 +240,12 @@
     const topic = msel === 'topic' || (msel === 'auto' && !ch && packs.length > 0);
     $('#kh-char').textContent = topic && !ch ? 'topic' : ch.length > 1 ? ch[0] + '(' + ch.slice(1) + ')' : ch;
     if (!ch && !topic) { list.textContent = 'Waiting for a letter...'; return; }
+    reqLetters = ch;
+    hideHada = $('#kh-hada').checked;
+    if (hideHada !== lastHada) { lastHada = hideHada; lockCnt.clear(); }
     const srcs = [...new Set([...ch].flatMap(starts))];
     const minLen = +$('#kh-min-len').value || 2, maxLen = +$('#kh-max-len').value || 0, end = $('#kh-filter').value.trim(), mode = $('#kh-sort').value;
-    let ws = (topic ? (ch ? customAll.filter(w => srcs.includes(w[0])) : customAll) : srcs.flatMap(c => index.get(c) || [])).filter(w => w.length >= minLen && (!maxLen || w.length <= maxLen) && !hasLocked(w) && !used.has(w) && !autoUsed.has(w) && (!end || w.endsWith(end)));
+    let ws = (topic ? (ch ? customAll.filter(w => srcs.includes(w[0])) : customAll) : srcs.flatMap(c => index.get(c) || [])).filter(w => w.length >= minLen && (!maxLen || w.length <= maxLen) && !bad(w) && !used.has(w) && !autoUsed.has(w) && (!end || w.endsWith(end)));
     $('#kh-locks').textContent = locked.size ? 'Locked letters: ' + [...locked].join(' ') : '';
     const box = $('#kh-missions'); box.innerHTML = '';
     for (const m of missions) {
@@ -277,7 +284,7 @@
     if (!rows.length) list.textContent = topic ? 'No topic words. Import lists named like the room topic (e.g. 속담.txt).' : 'No words.';
   }
   function refresh(force) { render(); }
-  for (const id of ['#kh-mprio', '#kh-shield-hide', '#kh-shield-force', '#kh-mode', '#kh-in', '#kh-sort', '#kh-min-len', '#kh-max-len', '#kh-filter']) $(id).addEventListener('input', render);
+  for (const id of ['#kh-hada', '#kh-mprio', '#kh-shield-hide', '#kh-shield-force', '#kh-mode', '#kh-in', '#kh-sort', '#kh-min-len', '#kh-max-len', '#kh-filter']) $(id).addEventListener('input', render);
 
   // ---------- screen reading ----------
   // Kkutu shows the required letter in .jjo-display (e.g. "가" or "가(나)").
@@ -384,6 +391,7 @@
   function missionPred(m) {
     const t = m.text, key = m.key;
     let r;
+    if (/같은\s*글자/.test(t) && /끝/.test(t)) return (w) => { const l = w[w.length - 1]; return l === w[0] || [...reqLetters].includes(l); }; // ends with the letter it started with
     if ((r = t.match(/(\d+)\s*글자\s*이상/))) return (w) => w.length >= +r[1];
     if ((r = t.match(/(\d+)\s*글자\s*이하/))) return (w) => w.length <= +r[1];
     if ((r = t.match(/(\d+)\s*글자/))) return (w) => w.length === +r[1];

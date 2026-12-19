@@ -23,3 +23,8 @@ Chrome extension (MV3). Reads the required chain letter from the Kkutu game scre
 ## Notes
 - Word list is a general dictionary, not Kkutu's own DB; some words may be rejected in game.
 - If the site changes its DOM, edit `readChar()` in `content.js`.
+
+## Tampermonkey
+Alternative to the extension: install `kkutu-helper.user.js`
+(open its Raw view on GitHub, Tampermonkey shows an install page).
+On first run it downloads `words.txt` from this repo and caches it with `GM_setValue`.

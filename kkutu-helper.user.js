@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kkutu Word Helper
 // @namespace    https://github.com/4330cfHelioChrome/kkutu-helper
-// @version      1.6.0
+// @version      1.7.0
 // @description  Reads the current chain letter on Kkutu and lists usable words.
 // @match        https://kkutu.io/*
 // @match        https://kkutu.kr/*
@@ -80,6 +80,9 @@
 #kh-panel.kh-picking{outline:2px solid #ffd866}
 #kh-lists{background:#2a2a3c;border-radius:4px;padding:4px;display:flex;flex-direction:column;gap:3px;font-size:12px}
 #kh-lists button,#kh-lists-btn{background:#444;color:#eee;border:0;border-radius:4px;padding:3px;cursor:pointer}
+#kh-shield-row{display:flex;flex-direction:column;font-size:11px;color:#ccc}
+#kh-shield-state{color:#ffd866;font-weight:bold}
+.kh-kill{color:#f66;font-size:10px;border:1px solid #f66;border-radius:3px;padding:0 2px;margin-left:4px}
 #kh-addrow{display:flex;gap:3px}
 #kh-addrow input{flex:1;min-width:0;background:#333;color:#eee;border:1px solid #555;border-radius:4px;padding:2px 4px}
 #kh-bans{color:#f99;font-size:11px}
@@ -112,6 +115,7 @@
         <select id="kh-sort"><option value="long">긴 순</option><option value="short">짧은 순</option><option value="kill">방어단어 적은 순</option><option value="abc">가나다순</option></select></div>
       <div id="kh-row"><input id="kh-min-len" type="number" min="2" value="2" title="min length">
         <input id="kh-max-len" type="number" min="2" placeholder="max" title="max length"><input id="kh-filter" placeholder="ends with"></div>
+      <div id="kh-shield-row"><label><input type="checkbox" id="kh-shield-hide" checked> Hide killer words when shield</label><label><input type="checkbox" id="kh-shield-force"> Force shield</label><span id="kh-shield-state"></span></div>
       <button id="kh-lists-btn">Word lists</button>
       <div id="kh-lists" style="display:none">
         <label><input type="checkbox" id="kh-base"> Korean dictionary</label>
@@ -203,7 +207,11 @@
     const srcs = [...new Set([...ch].flatMap(starts))];
     const minLen = +$('#kh-min-len').value || 2, maxLen = +$('#kh-max-len').value || 0, end = $('#kh-filter').value.trim(), mode = $('#kh-sort').value;
     let ws = (topic ? (ch ? customAll.filter(w => srcs.includes(w[0])) : customAll) : srcs.flatMap(c => index.get(c) || [])).filter(w => w.length >= minLen && (!maxLen || w.length <= maxLen) && !used.has(w) && (!end || w.endsWith(end)));
-    const rows = ws.map(w => ({ w, f: followers(w) }));
+    const shield = shieldOn || $('#kh-shield-force').checked;
+    const hideKill = shield && $('#kh-shield-hide').checked;
+    $('#kh-shield-state').textContent = shield ? 'Shield ON' + (hideKill ? ': killer words hidden' : '') : '';
+    let rows = ws.map(w => ({ w, f: followers(w) }));
+    if (hideKill) rows = rows.filter(r => r.f > 0); // killer word = opponent has no word to continue
     if (mode === 'abc') rows.sort((a, b) => a.w.localeCompare(b.w, 'ko'));
     else if (mode === 'kill') rows.sort((a, b) => a.f - b.f || b.w.length - a.w.length);
     else if (mode === 'long') rows.sort((a, b) => b.w.length - a.w.length || a.f - b.f);
@@ -212,6 +220,7 @@
     for (const { w, f } of rows.slice(0, 60)) {
       const d = document.createElement('div');
       const s = document.createElement('span'); s.className = 'kh-w'; s.textContent = w;
+      if (f === 0) { const k = document.createElement('b'); k.className = 'kh-kill'; k.textContent = 'KILL'; k.title = 'Killer word: no word can follow it'; s.appendChild(k); }
       const n = document.createElement('small'); n.textContent = f;
       const x = document.createElement('span'); x.className = 'kh-x'; x.textContent = '\u2715'; x.title = 'Game rejected this word: ban it';
       tap(x, () => { cfg.banned.push(w); saveCfg(); rebuild(); renderLists(); render(); });
@@ -224,7 +233,7 @@
     if (!rows.length) list.textContent = topic ? 'No topic words. Import lists named like the room topic (e.g. 속담.txt).' : 'No words.';
   }
   function refresh(force) { render(); }
-  for (const id of ['#kh-mode', '#kh-in', '#kh-sort', '#kh-min-len', '#kh-max-len', '#kh-filter']) $(id).addEventListener('input', render);
+  for (const id of ['#kh-shield-hide', '#kh-shield-force', '#kh-mode', '#kh-in', '#kh-sort', '#kh-min-len', '#kh-max-len', '#kh-filter']) $(id).addEventListener('input', render);
 
   // ---------- screen reading ----------
   // Kkutu shows the required letter in .jjo-display (e.g. "가" or "가(나)").
@@ -296,7 +305,11 @@
     return [...document.querySelectorAll('li > div.truncate')].filter(d => d.querySelector(':scope > i[style*="mask-image"]')).map(d => d.textContent.trim()).filter(Boolean);
   }
   let packsKey = '';
+  // Shield (보호막): the page shows a lucide 'diamond-minus' svg icon while a shield is active
+  let shieldOn = false;
   function tick() {
+    const sh = !!document.querySelector('svg.lucide-diamond-minus');
+    if (sh !== shieldOn) { shieldOn = sh; render(); }
     const pk = detectPacks();
     if (pk.join('|') !== packsKey) { packsKey = pk.join('|'); packs = pk; rebuild(); renderLists(); render(); }
     const c = readChar();

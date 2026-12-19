@@ -15,6 +15,12 @@ Chrome extension (MV3). Reads the required chain letter from the Kkutu game scre
 - Filters: min length, "ends with".
 - Click a word: copy + fill the game input. Right-click: mark as used.
 
+## Word lists (per site)
+Click **Word lists** in the panel. Settings are stored per site (kkutu.io and kkutu.kr are separate).
+- **Base dictionary** checkbox: turn the built-in 363k-word list on/off.
+- **Import .txt**: add your own list (one word per line), e.g. kkutu.kr special 낱말집 words. Each list can be toggled or deleted.
+- Tip: untick Base dictionary to see only the words from your lists.
+
 ## Files
 - `manifest.json` - extension config, target sites.
 - `content.js` - screen reading, word index, panel (Shadow DOM, CSS embedded).

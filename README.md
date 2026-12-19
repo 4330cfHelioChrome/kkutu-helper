@@ -1,1 +1,25 @@
-# kkutu-helper
+# Kkutu Word Helper
+
+Chrome extension (MV3). Reads the required chain letter from the Kkutu game screen (`.jjo-display`) and lists usable words.
+
+## Install
+1. Open `chrome://extensions`, enable Developer mode.
+2. Load unpacked -> select this folder.
+3. Open https://kkutu.io/ and join a game.
+
+## Features
+- Auto-detects the current letter; manual letter box overrides it.
+- Initial-sound rule (두음법칙): 리->이, 라->나, 녀->여 etc.
+- Sort (default: longest): 긴 순, 짧은 순, 방어단어 적은 순 (fewest follow-up words), 가나다순.
+- Filters: min length, "ends with".
+- Click a word: copy + fill the game input. Right-click: mark as used.
+
+## Files
+- `manifest.json` - extension config, target sites.
+- `content.js` - screen reading, word index, panel logic.
+- `panel.css` - panel style.
+- `words.txt` - 363k Korean words (2+ syllables, Hangul only) from acidsound/korean_wordlist.
+
+## Notes
+- Word list is a general dictionary, not Kkutu's own DB; some words may be rejected in game.
+- If the site changes its DOM, edit `readChar()` in `content.js`.

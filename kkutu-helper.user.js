@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kkutu Word Helper
 // @namespace    https://github.com/4330cfHelioChrome/kkutu-helper
-// @version      1.15.0
+// @version      1.16.0
 // @description  Reads the current chain letter on Kkutu and lists usable words.
 // @match        https://kkutu.io/*
 // @match        https://kkutu.kr/*
@@ -100,7 +100,7 @@
   };
   const loadTopics = () => {
     const apply = (t) => { try { builtinTopics = JSON.parse(t).topics; } catch (e) { note('Bad topics.json'); return; } rebuild(); renderLists(); refresh(true); };
-    const key = 'topics_1.15.0'; // bump with the version so updated topic lists are re-downloaded
+    const key = 'topics_1.16.0'; // bump with the version so updated topic lists are re-downloaded
     let cached = ''; try { cached = GM_getValue(key, ''); } catch (e) {}
     if (cached && cached.length > 1000) { setTimeout(() => apply(cached), 0); return; }
     GM_xmlhttpRequest({
@@ -207,7 +207,7 @@
   p.id = 'kh-panel';
   p.innerHTML = `
     <div id="kh-head">
-      <div id="kh-title"><span id="kh-char"></span><div><b>Kkutu Helper</b><small>v1.15.0</small></div></div>
+      <div id="kh-title"><span id="kh-char"></span><div><b>Kkutu Helper</b><small>v1.16.0</small></div></div>
       <div id="kh-actions"><button id="kh-gear" title="Settings">&#9881;</button><button id="kh-min" title="Minimize">&#8211;</button></div>
     </div>
     <div id="kh-toast"></div>
@@ -321,6 +321,12 @@
 
   const used = new Set(); // marked by hand (right-click)
   let autoUsed = new Set(), usedKey = ''; // read from the game's word history
+  // Round state for duplicate prevention: words are accumulated for the whole round, so they stay excluded
+  // even if the game only keeps the latest items in the page. A new round is recognised by an empty history,
+  // a changed word at a known #number, or a decreasing number.
+  let roundUsed = new Set(), roundNums = new Map(), roundMax = 0, hadItems = false, emptyTicks = 0;
+  let stickyTopic = '', letterTicks = 0; // 단어 대결 topic stays while the letter spot shows other text
+  const normWord = (s) => s.replace(/[^가-힣A-Za-z]/g, '').toLowerCase();
   let cur = '';
 
   function render() { try { renderInner(); } catch (e) { $('#kh-list').textContent = 'Error: ' + e.message; } }
@@ -328,8 +334,8 @@
     const list = $('#kh-list');
     $('#kh-count').textContent = 'Indexed words: ' + total.toLocaleString() + (baseWords.length ? '' : ' (Korean list not loaded)') + (baseEn.length || !cfg.en ? '' : ' (English list not loaded)');
     if (!ready) { list.textContent = 'Loading words...'; return; }
-    const ch = $('#kh-in').value.trim() || cur;
     const msel = $('#kh-mode').value;
+    const ch = $('#kh-in').value.trim() || (msel === 'topic' ? '' : cur); // Mode: Topic ignores the on-screen letter
     const topic = msel === 'topic' || (msel === 'auto' && !ch && packs.length > 0);
     $('#kh-char').textContent = topic && !ch ? 'topic' : ch.length > 1 ? ch[0] + '(' + ch.slice(1) + ')' : ch;
     if (!ch && !topic) { list.textContent = 'Waiting for a letter...'; return; }
@@ -341,7 +347,7 @@
     // Auto: follow the language of the words already played in this round; both while the history is empty
     const first = [...autoUsed][0];
     const tl = cfg.tlang === 'auto' ? (first ? (/^[가-힣]/.test(first) ? 'ko' : 'en') : 'both') : cfg.tlang;
-    let ws = (topic ? (ch ? customAll.filter(w => srcs.includes(w[0])) : customAll).filter(w => tl === 'both' || (tl === 'ko') === /^[가-힣]/.test(w)) : srcs.flatMap(c => index.get(c) || [])).filter(w => w.length >= minLen && (!maxLen || w.length <= maxLen) && !bad(w) && !used.has(w) && !autoUsed.has(w) && (!end || w.endsWith(end)));
+    let ws = (topic ? (ch ? customAll.filter(w => srcs.includes(w[0])) : customAll).filter(w => tl === 'both' || (tl === 'ko') === /^[가-힣]/.test(w)) : srcs.flatMap(c => index.get(c) || [])).filter(w => w.length >= minLen && (!maxLen || w.length <= maxLen) && !bad(w) && !used.has(w) && (!autoUsed.size || !autoUsed.has(normWord(w))) && (!end || w.endsWith(end)));
     $('#kh-locks').textContent = locked.size ? 'Locked letters: ' + [...locked].join(' ') : '';
     const box = $('#kh-missions'); box.innerHTML = '';
     for (const m of missions) {
@@ -469,10 +475,17 @@
   }
   // Word history: <li><div class='flex ...'><span>#2</span><div class='... break-all ...'>태안-반도</div>...
   // Every character except Hangul/English letters ('-', '^', spaces, digits, symbols) is removed. An empty history means the round has not started.
-  function detectUsed() {
-    return [...document.querySelectorAll('li > div.flex > div.break-all')]
-      .filter(d => d.parentElement.querySelector(':scope > span'))
-      .map(d => d.textContent.replace(/[^가-힣A-Za-z]/g, '').toLowerCase()).filter(Boolean);
+  function detectUsedItems() {
+    const out = [];
+    document.querySelectorAll('li').forEach(li => {
+      const w = li.querySelector('div.break-all');
+      if (!w) return;
+      const num = [...li.querySelectorAll('span')].map(s => s.textContent.trim()).find(t => /^#\s*\d+$/.test(t));
+      if (!num) return;
+      const word = normWord(w.textContent);
+      if (word) out.push({ n: +num.replace(/\D/g, ''), w: word });
+    });
+    return out;
   }
   // Missions (추가 점수): <ol><li><div><label><b>ㄷ</b> 쓰기</label></div><div><b>+3</b></div></li>...
   // Supported: "X 쓰기" (jamo / syllable / letter / 쌍자음), "N글자 이상|이하|낱말".
@@ -547,17 +560,40 @@
     if (mk !== missionKey) { missionKey = mk; missions = ms; render(); }
     const lk = detectLocked();
     if (lk.join('|') !== lockedKey) { lockedKey = lk.join('|'); locked = new Set(lk); lockCnt.clear(); render(); }
-    const us = detectUsed();
-    if (us.join('|') !== usedKey) {
-      if (usedKey && !us.length) used.clear(); // history emptied: a new round
-      usedKey = us.join('|'); autoUsed = new Set(us); render();
+    const c = readChar(); // a letter, '' (none) or null (the spot shows other text: hold)
+    const topicNow = detectTopic();
+    if (topicNow) stickyTopic = topicNow;
+    const items = detectUsedItems();
+    if (!items.length) {
+      if (hadItems && ++emptyTicks >= 2) { // history stayed empty: a new round
+        hadItems = false; roundUsed = new Set(); roundNums.clear(); roundMax = 0; usedKey = '';
+        used.clear(); autoUsed = roundUsed; stickyTopic = topicNow || ''; render();
+      }
+    } else {
+      emptyTicks = 0;
+      const key = items.map(i => i.n + ':' + i.w).join('|');
+      if (key !== usedKey) {
+        usedKey = key;
+        let fresh = false, mx = 0;
+        for (const it of items) { mx = Math.max(mx, it.n); if (roundNums.has(it.n) && roundNums.get(it.n) !== it.w) fresh = true; }
+        if (mx < roundMax) fresh = true;
+        if (fresh) { roundUsed = new Set(); roundNums.clear(); used.clear(); }
+        for (const it of items) { roundUsed.add(it.w); roundNums.set(it.n, it.w); }
+        roundMax = mx; hadItems = true; autoUsed = roundUsed; render();
+      }
     }
     const pk = detectPacks();
-    const tp = detectTopic();
-    if (tp && !pk.includes(tp)) pk.push(tp);
+    const tpk = topicNow || stickyTopic;
+    if (tpk && !pk.includes(tpk)) pk.push(tpk);
     if (pk.join('|') !== packsKey) { packsKey = pk.join('|'); packs = pk; rebuild(); renderLists(); render(); }
-    const c = readChar();
     if (c === null) return; // wrong word shown at the letter spot: keep the current list
+    if (stickyTopic && c) {
+      // letter-looking text during a topic round (e.g. a played one-syllable word): ignore it,
+      // unless it stays for 3 ticks while the history is empty (then it is really a chain game)
+      letterTicks = items.length ? 0 : letterTicks + 1;
+      if (letterTicks < 3) return;
+      stickyTopic = ''; letterTicks = 0; packsKey = '';
+    } else letterTicks = 0;
     if (c !== cur) { cur = c; if (c) $('#kh-in').value = ''; render(); }
   }
   new MutationObserver(tick).observe(document.body, { childList: true, subtree: true, characterData: true });

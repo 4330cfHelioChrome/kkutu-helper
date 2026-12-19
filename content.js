@@ -27,7 +27,7 @@
   const isActive = (l) => l.always || l.enabled && (!cfg.auto || !packs.length || packs.includes(l.name));
   try { cfg = Object.assign(cfg, JSON.parse(localStorage.getItem(CFG_KEY) || '{}')); } catch (e) {}
   const saveCfg = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); return true; } catch (e) { return false; } };
-  let baseWords = [], baseEn = [];
+  let baseWords = [], baseEn = [], total = 0;
   function rebuild() {
     index.clear();
     const banned = new Set(cfg.banned);
@@ -43,10 +43,11 @@
       if (w && !banned.has(w) && /^[가-힣a-z]/.test(w) && !cset.has(w)) { cset.add(w); customAll.push(w); }
     }));
     ready = true;
+    total = seen.size;
   }
   let ready = false;
-  fetch(chrome.runtime.getURL('words.txt')).then(r => r.text()).then(t => { baseWords = t.split('\n'); rebuild(); refresh(true); });
-  fetch(chrome.runtime.getURL('words-en.txt')).then(r => r.text()).then(t => { baseEn = t.split('\n'); rebuild(); refresh(true); });
+  fetch(chrome.runtime.getURL('words.txt')).then(r => r.text()).then(t => { baseWords = t.split('\n'); rebuild(); refresh(true); }).catch(e => note('Load failed: words.txt'));
+  fetch(chrome.runtime.getURL('words-en.txt')).then(r => r.text()).then(t => { baseEn = t.split('\n'); rebuild(); refresh(true); }).catch(e => note('Load failed: words-en.txt'));
 
   const followers = (w) => starts(w[w.length - 1]).reduce((n, c) => n + (index.get(c)?.length || 0), 0);
 
@@ -86,8 +87,9 @@
   const p = document.createElement('div');
   p.id = 'kh-panel';
   p.innerHTML = `
-    <div id="kh-head"><span>Kkutu Helper <span id="kh-char"></span></span><span><button id="kh-pick" title="Pick the on-screen letter">Pick</button><button id="kh-min">_</button></span></div>
+    <div id="kh-head"><span>Kkutu Helper <small style="font-weight:normal;color:#999">v1.7.2</small> <span id="kh-char"></span></span><span><button id="kh-pick" title="Pick the on-screen letter">Pick</button><button id="kh-min">_</button></span></div>
     <div id="kh-src"></div>
+    <div id="kh-count" style="font-size:11px;color:#999"></div>
     <div id="kh-body" style="display:contents">
       <div id="kh-row"><select id="kh-mode" title="Chain: word chain (끝말잇기). Topic: 단어 대결, list words of the room topic."><option value="auto">Mode: Auto</option><option value="chain">Mode: Chain</option><option value="topic">Mode: Topic</option></select></div>
       <div id="kh-row"><input id="kh-in" maxlength="1" placeholder="letter (manual)">
@@ -175,8 +177,10 @@
   const used = new Set();
   let cur = '';
 
-  function render() {
+  function render() { try { renderInner(); } catch (e) { $('#kh-list').textContent = 'Error: ' + e.message; } }
+  function renderInner() {
     const list = $('#kh-list');
+    $('#kh-count').textContent = 'Indexed words: ' + total.toLocaleString() + (baseWords.length ? '' : ' (Korean list not loaded)') + (baseEn.length || !cfg.en ? '' : ' (English list not loaded)');
     if (!ready) { list.textContent = 'Loading words...'; return; }
     const ch = $('#kh-in').value.trim() || cur;
     const msel = $('#kh-mode').value;
@@ -296,7 +300,8 @@
   let packsKey = '';
   // Shield (보호막): the page shows a lucide 'diamond-minus' svg icon while a shield is active
   let shieldOn = false;
-  function tick() {
+  function tick() { try { tickInner(); } catch (e) { note('Error: ' + e.message); } }
+  function tickInner() {
     const sh = !!document.querySelector('svg.lucide-diamond-minus');
     if (sh !== shieldOn) { shieldOn = sh; render(); }
     const pk = detectPacks();

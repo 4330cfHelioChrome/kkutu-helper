@@ -1,0 +1,32 @@
+# Topic word data, part B
+T = {}
+T['인체'] = (['인체', '신체', '몸', '해부', '신체부위'],
+ """머리 머리카락 이마 눈썹 눈 눈동자 속눈썹 눈꺼풀 코 콧구멍 콧등 입 입술 혀 이 치아 어금니 송곳니 잇몸 턱 턱수염 볼 뺨 귀 귓불 얼굴 목 목구멍 목젖 어깨 팔 팔꿈치 팔뚝 손목 손 손바닥 손등 손가락 엄지 검지 중지 약지 새끼손가락 손톱 가슴 젖가슴 배 배꼽 허리 등 엉덩이 골반 다리 허벅지 무릎 정강이 종아리 발목 발 발등 발바닥 발가락 발톱 발뒤꿈치 겨드랑이 사타구니 피부 털 땀 뼈 두개골 척추 갈비뼈 쇄골 견갑골 골반뼈 대퇴골 경골 비골 복사뼈 근육 힘줄 인대 관절 연골 심장 폐 간 위 장 소장 대장 십이지장 맹장 췌장 쓸개 비장 콩팥 신장 방광 식도 기관지 후두 성대 뇌 대뇌 소뇌 뇌간 척수 신경 혈관 동맥 정맥 모세혈관 혈액 혈구 적혈구 백혈구 혈소판 림프 갑상선 편도선 자궁 난소 정소 전립선 항문""",
+ """head hair forehead eyebrow eye eyelash eyelid nose mouth lip tongue tooth teeth gum chin cheek ear face neck throat shoulder arm elbow wrist hand palm finger thumb nail chest breast stomach belly waist back hip leg thigh knee shin calf ankle foot toe heel skin bone skull spine rib muscle joint heart lung liver kidney brain nerve blood vein artery""")
+T['질병'] = (['질병', '병', '의학', '의료', '병명'],
+ """감기 독감 몸살 두통 치통 복통 배탈 설사 변비 소화불량 위염 위궤양 장염 맹장염 간염 간경화 지방간 폐렴 기관지염 천식 결핵 폐암 위암 간암 대장암 유방암 갑상선암 백혈병 당뇨병 고혈압 저혈압 심근경색 뇌졸중 뇌출혈 협심증 부정맥 빈혈 관절염 류머티즘 골다공증 디스크 통풍 아토피 두드러기 습진 무좀 여드름 탈모 비염 축농증 중이염 결막염 백내장 녹내장 근시 원시 난시 색맹 충치 치주염 풍치 수두 홍역 볼거리 풍진 파상풍 소아마비 폐결핵 장티푸스 콜레라 이질 말라리아 뎅기열 에이즈 코로나 사스 메르스 에볼라 광견병 구제역 조류독감 치매 파킨슨병 우울증 불면증 공황장애 자폐증 간질 편두통 어지럼증 골절 화상 동상 타박상 염좌 탈구""",
+ """cold flu fever headache toothache stomachache diarrhea pneumonia asthma cancer diabetes stroke anemia arthritis allergy measles chickenpox malaria cholera plague rabies dementia depression insomnia fracture burn""")
+T['원소 이름'] = (['원소 이름', '원소', '원소명', '주기율표', '화학원소'],
+ """수소 헬륨 리튬 베릴륨 붕소 탄소 질소 산소 플루오린 불소 네온 나트륨 마그네슘 알루미늄 규소 인 황 염소 아르곤 칼륨 칼슘 스칸듐 타이타늄 티타늄 바나듐 크로뮴 크롬 망가니즈 망간 철 코발트 니켈 구리 아연 갈륨 저마늄 게르마늄 비소 셀레늄 브로민 브롬 크립톤 루비듐 스트론튬 이트륨 지르코늄 나이오븀 몰리브데넘 테크네튬 루테늄 로듐 팔라듐 은 카드뮴 인듐 주석 안티모니 텔루륨 아이오딘 요오드 제논 세슘 바륨 란타넘 세륨 네오디뮴 사마륨 유로퓸 가돌리늄 테르븀 홀뮴 어븀 툴륨 이터븀 루테튬 하프늄 탄탈럼 탄탈 텅스텐 레늄 오스뮴 이리듐 백금 금 수은 탈륨 납 비스무트 폴로늄 아스타틴 라돈 프랑슘 라듐 악티늄 토륨 프로트악티늄 우라늄 넵투늄 플루토늄 아메리슘 퀴륨 버클륨 캘리포늄 아인슈타이늄 페르뮴 멘델레븀 노벨륨 로렌슘""",
+ """hydrogen helium lithium beryllium boron carbon nitrogen oxygen fluorine neon sodium magnesium aluminum silicon phosphorus sulfur chlorine argon potassium calcium titanium iron cobalt nickel copper zinc arsenic bromine krypton silver tin iodine xenon barium tungsten platinum gold mercury lead radon uranium plutonium""")
+T['화학'] = (['화학', '화합물', '산', '산(화학)', '물질'],
+ """염산 황산 질산 인산 탄산 아세트산 초산 포름산 개미산 젖산 구연산 시트르산 옥살산 붕산 규산 과산화수소 암모니아 수산화나트륨 수산화칼륨 수산화칼슘 수산화마그네슘 염화나트륨 염화칼륨 염화칼슘 탄산칼슘 탄산나트륨 탄산수소나트륨 황산구리 황산바륨 질산은 질산칼륨 이산화탄소 일산화탄소 이산화황 이산화질소 오존 메탄 에탄 프로판 부탄 에텐 에틸렌 아세틸렌 벤젠 톨루엔 에탄올 메탄올 아세톤 포도당 과당 설탕 전분 셀룰로스 단백질 지방 아미노산 효소 촉매 용매 용질 용액 혼합물 화합물 순물질 원자 분자 이온 전자 양성자 중성자 원자핵 원자번호 질량수 동위원소 몰 산화 환원 연소 중화 침전 증류 여과 증발 승화 응고 융해 기화 액화 산성 염기성 중성 지시약 리트머스 페놀프탈레인 결합 공유결합 이온결합 금속결합 주기율 족 주기 반응물 생성물 화학식 화학반응""",
+ """acid base salt solution solvent solute molecule atom ion electron proton neutron nucleus isotope catalyst enzyme reaction oxidation reduction combustion neutralization distillation evaporation methane ethanol benzene ammonia""")
+T['이온'] = (['이온'],
+ """수소이온 수산화이온 나트륨이온 칼륨이온 리튬이온 칼슘이온 마그네슘이온 알루미늄이온 구리이온 철이온 아연이온 은이온 납이온 바륨이온 암모늄이온 염화이온 염소이온 브로민화이온 아이오딘화이온 플루오린화이온 산화이온 황화이온 질산이온 황산이온 탄산이온 인산이온 탄산수소이온 아세트산이온 과망가니즈산이온 양이온 음이온 다원자이온 이온화 이온결합 이온화합물 이온반응식 이온화경향 전해질 비전해질 전기분해 수화이온 착이온 이온교환 이온화에너지 하이드로늄이온""",
+ """ion cation anion electrolyte hydroxide sulfate nitrate carbonate phosphate chloride sodium calcium potassium magnesium ammonium""")
+T['수학'] = (['수학', '기하', '산수', '수'],
+ """덧셈 뺄셈 곱셈 나눗셈 더하기 빼기 곱하기 나누기 나머지 몫 분수 분모 분자 소수 정수 자연수 유리수 무리수 실수 허수 복소수 약수 배수 공약수 공배수 소인수 소수점 짝수 홀수 제곱 제곱근 세제곱 지수 로그 방정식 부등식 함수 그래프 좌표 기울기 절편 변수 상수 미분 적분 극한 수열 급수 행렬 벡터 집합 부분집합 교집합 합집합 여집합 확률 통계 평균 중앙값 최빈값 분산 표준편차 삼각형 사각형 오각형 육각형 원 타원 정사각형 직사각형 평행사변형 마름모 사다리꼴 원기둥 원뿔 구 정육면체 직육면체 각도 직각 예각 둔각 평각 대각선 반지름 지름 원주율 넓이 부피 둘레 호 현 접선 피타고라스 증명 정리 공리 명제""",
+ """addition subtraction multiplication division fraction decimal integer prime even odd square root equation function graph slope triangle rectangle circle sphere cube cone cylinder angle radius diameter area volume perimeter probability average""")
+T['물리'] = (['물리', '과학', '물리학', '역학'],
+ """힘 속도 가속도 속력 거리 변위 시간 질량 무게 중력 만유인력 마찰력 탄성력 장력 부력 압력 밀도 부피 에너지 운동에너지 위치에너지 열에너지 전기에너지 일 일률 와트 줄 뉴턴 파스칼 헤르츠 암페어 볼트 옴 전류 전압 저항 전하 전기장 자기장 자석 자극 전자기 전자기파 전동기 발전기 변압기 도체 부도체 반도체 초전도체 회로 직렬 병렬 빛 반사 굴절 회절 간섭 렌즈 프리즘 거울 파장 진동수 주파수 진폭 소리 음파 초음파 열 온도 절대영도 열팽창 비열 열전도 대류 복사 상대성이론 양자역학 광속 관성 운동량 충격량 작용반응 자유낙하 포물선 원운동 구심력 원심력 진자 도르래 지레 빗면 축바퀴""",
+ """force velocity speed acceleration distance mass weight gravity friction energy work power pressure density current voltage resistance magnet light mirror lens wave sound heat temperature momentum inertia pendulum lever""")
+T['천문'] = (['천문', '우주', '행성', '별', '천체', '천문학'],
+ """태양 수성 금성 지구 화성 목성 토성 천왕성 해왕성 명왕성 달 위성 소행성 혜성 유성 운석 별똥별 은하 은하수 안드로메다 성운 성단 블랙홀 화이트홀 웜홀 초신성 중성자별 백색왜성 적색거성 북극성 북두칠성 카시오페이아 오리온 전갈자리 사자자리 쌍둥이자리 처녀자리 천칭자리 궁수자리 염소자리 물병자리 물고기자리 양자리 황소자리 게자리 별자리 황도 적도 일식 월식 개기일식 초승달 반달 보름달 그믐달 보름 그믐 조석 공전 자전 대기권 성층권 중간권 열권 우주선 인공위성 우주정거장 우주인 망원경 천문대 광년 천문단위 빅뱅 암흑물질 암흑에너지 태양계 외계행성 달표면 크레이터 오로라""",
+ """sun mercury venus earth mars jupiter saturn uranus neptune pluto moon planet comet meteor asteroid galaxy nebula star constellation eclipse orbit telescope rocket astronaut universe""")
+T['컴퓨터'] = (['컴퓨터', '정보', '인터넷', '프로그래밍', 'IT', '컴퓨터공학'],
+ """컴퓨터 노트북 데스크톱 서버 클라이언트 마우스 키보드 모니터 프린터 스캐너 스피커 마이크 웹캠 하드디스크 메모리 램 롬 프로세서 중앙처리장치 그래픽카드 메인보드 파워서플라이 운영체제 윈도우 리눅스 유닉스 안드로이드 프로그램 소프트웨어 하드웨어 펌웨어 프로그래밍 알고리즘 자료구조 배열 변수 함수 클래스 객체 상속 반복문 조건문 컴파일러 인터프리터 디버깅 버그 파이썬 자바 자바스크립트 데이터베이스 네트워크 인터넷 웹사이트 브라우저 이메일 와이파이 블루투스 라우터 프로토콜 도메인 해킹 바이러스 백신 방화벽 암호화 비밀번호 클라우드 인공지능 머신러닝 딥러닝 블록체인 비트코인 폴더 파일 확장자 다운로드 업로드 클릭 드래그 스크롤 아이콘 바탕화면 해상도 픽셀 비트 바이트 메가바이트 기가바이트""",
+ """computer laptop keyboard mouse monitor printer memory processor software hardware program internet network browser website email password virus database server file folder download upload""")
+T['직업'] = (['직업', '직종', '일'],
+ """의사 간호사 약사 치과의사 수의사 한의사 교사 교수 강사 학자 연구원 과학자 변호사 판사 검사 경찰 소방관 군인 해군 공군 경호원 교도관 공무원 정치인 외교관 시장 대통령 기자 아나운서 작가 시인 소설가 번역가 편집자 출판인 화가 조각가 사진사 디자이너 건축가 음악가 작곡가 지휘자 가수 배우 감독 개그맨 모델 무용가 요리사 제빵사 바리스타 웨이터 농부 어부 광부 목수 미장이 용접공 전기공 배관공 정비사 기계공 운전사 기사 조종사 승무원 선원 우체부 택배기사 배달원 미용사 이발사 재봉사 세탁소 상인 판매원 점원 은행원 회계사 세무사 경찰관 사업가 투자자 프로그래머 개발자 엔지니어 기술자 통역사 사서 학예사 상담사 사회복지사 성직자 목사 스님 신부 점쟁이 청소부 경비원 환경미화원""",
+ """doctor nurse teacher professor lawyer judge police firefighter soldier pilot driver farmer fisherman carpenter cook chef baker singer actor painter writer reporter engineer scientist artist dancer dentist pharmacist barber waiter""")

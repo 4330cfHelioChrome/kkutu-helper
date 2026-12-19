@@ -14,7 +14,7 @@ Chrome extension (MV3). Reads the required chain letter from the Kkutu game scre
 - Initial-sound rule (두음법칙): 리->이, 라->나, 녀->여 etc.
 - Sort (default: longest): 긴 순, 짧은 순, 방어단어 적은 순 (fewest follow-up words), 가나다순.
 - Filters: min length, "ends with".
-- Used words are read from the game's word history (items like `#2 태안-반도`, hyphens removed) and hidden automatically. When the history empties (new round) they are shown again.
+- Used words are read from the game's word history (items like `#2 태안-반도`, every non-letter mark such as `-` and `^` removed) and hidden automatically. When the history empties (new round) they are shown again.
 - Click a word: copy + fill the game input. Right-click: mark as used.
 
 ## Modes

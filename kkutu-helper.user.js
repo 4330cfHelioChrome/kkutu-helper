@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kkutu Word Helper
 // @namespace    https://github.com/4330cfHelioChrome/kkutu-helper
-// @version      1.7.1
+// @version      1.7.2
 // @description  Reads the current chain letter on Kkutu and lists usable words.
 // @match        https://kkutu.io/*
 // @match        https://kkutu.kr/*
@@ -41,7 +41,7 @@
   const isActive = (l) => l.always || l.enabled && (!cfg.auto || !packs.length || packs.includes(l.name));
   try { cfg = Object.assign(cfg, JSON.parse(localStorage.getItem(CFG_KEY) || '{}')); } catch (e) {}
   const saveCfg = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); return true; } catch (e) { return false; } };
-  let baseWords = [], baseEn = [];
+  let baseWords = [], baseEn = [], total = 0;
   function rebuild() {
     index.clear();
     const banned = new Set(cfg.banned);
@@ -57,14 +57,26 @@
       if (w && !banned.has(w) && /^[가-힣a-z]/.test(w) && !cset.has(w)) { cset.add(w); customAll.push(w); }
     }));
     ready = true;
+    total = seen.size;
   }
   let ready = false;
+  const validList = (t) => typeof t === 'string' && t.length > 100000 && /^[가-힣a-z]/.test(t);
   const loadList = (key, file, set) => {
     const url = 'https://raw.githubusercontent.com/4330cfHelioChrome/kkutu-helper/main/' + file;
     const apply = (t) => { set(t.split('\n')); rebuild(); refresh(true); };
-    const cached = GM_getValue(key, '');
-    if (cached) setTimeout(() => apply(cached), 0);
-    else GM_xmlhttpRequest({ method: 'GET', url, onload: (r) => { GM_setValue(key, r.responseText); apply(r.responseText); } });
+    let cached = '';
+    try { cached = GM_getValue(key, ''); } catch (e) {}
+    if (validList(cached)) { setTimeout(() => apply(cached), 0); return; }
+    // not cached (or the cache is broken): download, and cache only a good response
+    GM_xmlhttpRequest({
+      method: 'GET', url, timeout: 120000,
+      onload: (r) => {
+        if (r.status === 200 && validList(r.responseText)) { try { GM_setValue(key, r.responseText); } catch (e) {} apply(r.responseText); }
+        else note('Download failed: ' + file + ' (HTTP ' + r.status + ')');
+      },
+      onerror: () => note('Download failed: ' + file + ' (network / @connect permission?)'),
+      ontimeout: () => note('Download timed out: ' + file),
+    });
   };
   loadList('words', 'words.txt', (a) => { baseWords = a; });
   loadList('words_en', 'words-en.txt', (a) => { baseEn = a; });
@@ -107,8 +119,9 @@
   const p = document.createElement('div');
   p.id = 'kh-panel';
   p.innerHTML = `
-    <div id="kh-head"><span>Kkutu Helper <span id="kh-char"></span></span><span><button id="kh-pick" title="Pick the on-screen letter">Pick</button><button id="kh-min">_</button></span></div>
+    <div id="kh-head"><span>Kkutu Helper <small style="font-weight:normal;color:#999">v1.7.2</small> <span id="kh-char"></span></span><span><button id="kh-pick" title="Pick the on-screen letter">Pick</button><button id="kh-min">_</button></span></div>
     <div id="kh-src"></div>
+    <div id="kh-count" style="font-size:11px;color:#999"></div>
     <div id="kh-body" style="display:contents">
       <div id="kh-row"><select id="kh-mode" title="Chain: word chain (끝말잇기). Topic: 단어 대결, list words of the room topic."><option value="auto">Mode: Auto</option><option value="chain">Mode: Chain</option><option value="topic">Mode: Topic</option></select></div>
       <div id="kh-row"><input id="kh-in" maxlength="1" placeholder="letter (manual)">
@@ -196,8 +209,10 @@
   const used = new Set();
   let cur = '';
 
-  function render() {
+  function render() { try { renderInner(); } catch (e) { $('#kh-list').textContent = 'Error: ' + e.message; } }
+  function renderInner() {
     const list = $('#kh-list');
+    $('#kh-count').textContent = 'Indexed words: ' + total.toLocaleString() + (baseWords.length ? '' : ' (Korean list not loaded)') + (baseEn.length || !cfg.en ? '' : ' (English list not loaded)');
     if (!ready) { list.textContent = 'Loading words...'; return; }
     const ch = $('#kh-in').value.trim() || cur;
     const msel = $('#kh-mode').value;
@@ -317,7 +332,8 @@
   let packsKey = '';
   // Shield (보호막): the page shows a lucide 'diamond-minus' svg icon while a shield is active
   let shieldOn = false;
-  function tick() {
+  function tick() { try { tickInner(); } catch (e) { note('Error: ' + e.message); } }
+  function tickInner() {
     const sh = !!document.querySelector('svg.lucide-diamond-minus');
     if (sh !== shieldOn) { shieldOn = sh; render(); }
     const pk = detectPacks();

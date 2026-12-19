@@ -15,6 +15,7 @@ Chrome extension (MV3). Reads the required chain letter from the Kkutu game scre
 - Sort (default: longest): 긴 순, 짧은 순, 방어단어 적은 순 (fewest follow-up words), 가나다순.
 - Filters: min length, "ends with".
 - Used words are read from the game's word history (items like `#2 태안-반도`, every non-letter mark such as `-` and `^` removed) and hidden automatically. When the history empties (new round) they are shown again.
+- Locked letters (round badges with a lock icon, e.g. 구 듈 득) are read from the page. Words containing any of them are hidden, and killer-word detection ignores follow-up words that contain them. Shown as `Locked letters:` in the panel.
 - Click a word: copy + fill the game input. Right-click: mark as used.
 
 ## Modes

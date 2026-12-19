@@ -1,0 +1,133 @@
+// ==UserScript==
+// @name         Kkutu Word Helper
+// @namespace    https://github.com/4330cfHelioChrome/kkutu-helper
+// @version      1.0.0
+// @description  Reads the current chain letter on Kkutu and lists usable words.
+// @match        https://kkutu.io/*
+// @grant        GM_xmlhttpRequest
+// @grant        GM_getValue
+// @grant        GM_setValue
+// @grant        GM_addStyle
+// @connect      raw.githubusercontent.com
+// @run-at       document-idle
+// ==/UserScript==
+
+GM_addStyle(`#kh-panel{position:fixed;top:60px;right:10px;width:230px;max-height:70vh;z-index:2147483647;background:#1e1e2ecc;color:#eee;font:13px/1.4 sans-serif;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;box-shadow:0 2px 10px #0008}
+#kh-panel *{box-sizing:border-box}
+#kh-head{display:flex;justify-content:space-between;align-items:center;cursor:move;font-weight:bold}
+#kh-head button{background:none;border:0;color:#eee;cursor:pointer;font-size:14px}
+#kh-char{font-size:20px;color:#ffd866}
+#kh-row{display:flex;gap:4px}
+#kh-row input,#kh-row select{flex:1;min-width:0;background:#333;color:#eee;border:1px solid #555;border-radius:4px;padding:2px 4px}
+#kh-list{overflow-y:auto;flex:1;display:flex;flex-direction:column}
+#kh-list div{padding:2px 4px;cursor:pointer;border-radius:3px;display:flex;justify-content:space-between}
+#kh-list div:hover{background:#445}
+#kh-list small{color:#999}
+#kh-panel.kh-min #kh-body{display:none}
+`);
+
+(() => {
+  const HANGUL = /[가-힣]/;
+  const CHO = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
+  const JUNG_I = ['ㅑ','ㅕ','ㅖ','ㅛ','ㅠ','ㅣ'].map(c => 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ'.indexOf(c));
+  const JUNG_N = ['ㅏ','ㅐ','ㅗ','ㅚ','ㅜ','ㅡ'].map(c => 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ'.indexOf(c));
+
+  // Korean initial-sound rule: 녀/려 -> 여, 라 -> 나, ...
+  function dueum(ch) {
+    const code = ch.charCodeAt(0) - 0xAC00;
+    if (code < 0 || code > 11171) return null;
+    const cho = Math.floor(code / 588), jung = Math.floor((code % 588) / 28), jong = code % 28;
+    const make = (c) => String.fromCharCode(0xAC00 + c * 588 + jung * 28 + jong);
+    const name = CHO[cho];
+    if (name === 'ㄴ' && JUNG_I.includes(jung)) return make(11);
+    if (name === 'ㄹ' && JUNG_I.includes(jung)) return make(11);
+    if (name === 'ㄹ' && JUNG_N.includes(jung)) return make(2);
+    return null;
+  }
+  const starts = (ch) => { const d = dueum(ch); return d ? [ch, d] : [ch]; };
+
+  const index = new Map(); // first syllable -> words[]
+  let ready = false;
+  const WORDS_URL = 'https://raw.githubusercontent.com/4330cfHelioChrome/kkutu-helper/main/words.txt';
+  const build = (t) => {
+    for (const w of t.split('\n')) {
+      const k = w[0];
+      (index.get(k) || index.set(k, []).get(k)).push(w);
+    }
+    ready = true; refresh(true);
+  };
+  const cached = GM_getValue('words', '');
+  if (cached) build(cached);
+  else GM_xmlhttpRequest({ method: 'GET', url: WORDS_URL, onload: (r) => { GM_setValue('words', r.responseText); build(r.responseText); } });
+
+  const followers = (w) => starts(w[w.length - 1]).reduce((n, c) => n + (index.get(c)?.length || 0), 0);
+
+  // ---------- panel ----------
+  const p = document.createElement('div');
+  p.id = 'kh-panel';
+  p.innerHTML = `
+    <div id="kh-head"><span>Kkutu Helper <span id="kh-char"></span></span><button id="kh-min">_</button></div>
+    <div id="kh-body" style="display:contents">
+      <div id="kh-row"><input id="kh-in" maxlength="1" placeholder="letter (manual)">
+        <select id="kh-sort"><option value="long">긴 순</option><option value="short">짧은 순</option><option value="kill">방어단어 적은 순</option><option value="abc">가나다순</option></select></div>
+      <div id="kh-row"><input id="kh-min-len" type="number" min="2" value="2" title="min length">
+        <input id="kh-filter" placeholder="ends with"></div>
+      <div id="kh-list"></div>
+    </div>`;
+  document.body.appendChild(p);
+  const $ = (s) => p.querySelector(s);
+  $('#kh-min').onclick = () => p.classList.toggle('kh-min');
+  let drag = null;
+  $('#kh-head').onmousedown = (e) => { drag = [e.clientX - p.offsetLeft, e.clientY - p.offsetTop]; };
+  addEventListener('mousemove', (e) => { if (drag) { p.style.left = e.clientX - drag[0] + 'px'; p.style.top = e.clientY - drag[1] + 'px'; p.style.right = 'auto'; } });
+  addEventListener('mouseup', () => (drag = null));
+
+  const used = new Set();
+  let cur = '';
+
+  function render() {
+    const list = $('#kh-list');
+    if (!ready) { list.textContent = 'Loading words...'; return; }
+    const ch = $('#kh-in').value.trim() || cur;
+    $('#kh-char').textContent = ch;
+    if (!ch) { list.textContent = 'Waiting for a letter...'; return; }
+    const minLen = +$('#kh-min-len').value || 2, end = $('#kh-filter').value.trim(), mode = $('#kh-sort').value;
+    let ws = starts(ch).flatMap(c => index.get(c) || []).filter(w => w.length >= minLen && !used.has(w) && (!end || w.endsWith(end)));
+    const rows = ws.map(w => ({ w, f: followers(w) }));
+    if (mode === 'abc') rows.sort((a, b) => a.w.localeCompare(b.w, 'ko'));
+    else if (mode === 'kill') rows.sort((a, b) => a.f - b.f || b.w.length - a.w.length);
+    else if (mode === 'long') rows.sort((a, b) => b.w.length - a.w.length || a.f - b.f);
+    else rows.sort((a, b) => a.w.length - b.w.length || a.f - b.f);
+    list.innerHTML = '';
+    for (const { w, f } of rows.slice(0, 60)) {
+      const d = document.createElement('div');
+      d.innerHTML = `<span></span><small>${f}</small>`;
+      d.firstChild.textContent = w;
+      d.title = 'Click: copy + fill input. Right-click: mark used';
+      d.onclick = () => { navigator.clipboard?.writeText(w).catch(() => {}); const i = document.querySelector('.game-input input, #Talk'); if (i) { i.value = w; i.focus(); } };
+      d.oncontextmenu = (e) => { e.preventDefault(); used.add(w); render(); };
+      list.appendChild(d);
+    }
+    if (!rows.length) list.textContent = 'No words.';
+  }
+  function refresh(force) { render(); }
+  for (const id of ['#kh-in', '#kh-sort', '#kh-min-len', '#kh-filter']) $(id).addEventListener('input', render);
+
+  // ---------- screen reading ----------
+  // Kkutu shows the required letter in .jjo-display (e.g. "가" or "가(나)").
+  function readChar() {
+    const el = document.querySelector('#GameBox .jjo-display, .jjo-display');
+    const m = el && el.textContent.match(HANGUL);
+    return m ? m[0] : '';
+  }
+  function tick() {
+    const c = readChar();
+    if (c !== cur) { cur = c; if (c) $('#kh-in').value = ''; render(); }
+  }
+  new MutationObserver(tick).observe(document.body, { childList: true, subtree: true, characterData: true });
+  setInterval(tick, 500);
+  // a new game round clears the used list
+  const reset = () => used.clear();
+  new MutationObserver(() => { if (document.querySelector('.game-result, #ResultDiag')?.offsetParent) reset(); }).observe(document.body, { childList: true, subtree: true });
+  render();
+})();

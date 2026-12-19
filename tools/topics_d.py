@@ -1,0 +1,32 @@
+# Topic word data, part D: the game's base topics that parts A-C do not cover
+T = {}
+T['일반'] = (['일반', '일상', '생활'],
+ """사람 시간 하늘 바람 나라 사랑 마음 생각 이야기 세상 세계 사회 문화 자유 평화 행복 희망 꿈 기억 추억 경험 이유 방법 문제 질문 대답 약속 부탁 소원 거짓말 비밀 소식 소문 편지 선물 인사 이름 나이 고향 가족 부모 어머니 아버지 할머니 할아버지 형제 자매 친구 이웃 손님 주인 아이 어른 청년 노인 아침 점심 저녁 오늘 내일 어제 하루 일주일 한달 일년 계절 세월 과거 현재 미래 처음 마지막 시작 끝 사이 안팎 앞뒤 위아래 왼쪽 오른쪽 동서남북 방향 거리 장소 공간 모양 크기 무게 길이 높이 깊이 넓이 속도 온도 소리 냄새 맛 빛깔 느낌 생활 일상 습관 취미 여행 휴가 휴일 명절 잔치 모임 회의 놀이 장난 웃음 눈물 노래 춤 그림 글씨 책 신문 잡지 편지지 우체국 시장 가게 마을 도시 시골 거리 골목 길 다리 문 창문 지붕 마당 정원 부엌 방 거실 화장실""",
+ """people time world life family friend home school work money food water love hope dream story question answer promise gift name age morning evening today tomorrow yesterday season place street city village door window room kitchen garden""")
+T['인명'] = (['인명', '인물', '사람 이름', '위인'],
+ """세종대왕 이순신 유관순 안중근 윤봉길 김구 안창호 신사임당 이황 이이 정약용 허준 장영실 김유신 을지문덕 강감찬 광개토대왕 장수왕 근초고왕 왕건 이성계 정조 영조 연산군 광해군 흥선대원군 김정호 김홍도 신윤복 정선 한석봉 허난설헌 황진이 논개 최치원 원효 의상 일연 정몽주 정도전 조광조 이성계 김연아 박지성 손흥민 박찬호 박세리 이세돌 봉준호 조용필 나훈아 이문세 서태지 아이유 유재석 강호동 김대중 박정희 이승만 노무현 윤동주 이육사 김소월 한용운 이상 박목월 서정주 김유정 이효석 박완서 박경리 황순원 안익태 윤이상 백남준 아인슈타인 뉴턴 갈릴레이 다윈 에디슨 파스퇴르 퀴리부인 테슬라 호킹 코페르니쿠스 케플러 멘델 모차르트 베토벤 바흐 쇼팽 슈베르트 하이든 헨델 비발디 차이콥스키 피카소 고흐 다빈치 미켈란젤로 렘브란트 마네 모네 세잔 고갱 달리 셰익스피어 괴테 톨스토이 도스토옙스키 헤밍웨이 카프카 단테 세르반테스 위고 안데르센 나폴레옹 링컨 워싱턴 루스벨트 케네디 처칠 히틀러 간디 만델라 소크라테스 플라톤 아리스토텔레스 공자 맹자 노자 장자 칭기즈칸 시저 클레오파트라 알렉산더 콜럼버스 마젤란 잔다르크 마르크스 프로이트 칸트 니체 데카르트 루소 볼테르""",
+ """newton einstein darwin edison galileo tesla hawking mozart beethoven bach chopin picasso vangogh leonardo shakespeare tolstoy hemingway napoleon lincoln washington churchill gandhi mandela socrates plato aristotle confucius""")
+T['종교'] = (['종교', '신앙'],
+ """불교 기독교 천주교 가톨릭 개신교 이슬람교 힌두교 유대교 도교 유교 무속 신도 천도교 원불교 대종교 석가모니 부처 예수 마호메트 공자 하나님 하느님 성경 불경 코란 경전 교회 성당 사찰 절 사원 모스크 예배당 신전 스님 승려 목사 신부 수녀 수도사 사제 신도 신자 교인 기도 예배 미사 설교 찬송가 염불 참선 명상 불공 제사 차례 성탄절 부활절 사월초파일 석가탄신일 천국 지옥 극락 열반 윤회 업보 환생 구원 은총 세례 성찬 십자가 묵주 염주 목탁 불상 대웅전 범종 사리 보살 나한 미륵 아미타불 관세음보살 천사 악마 성령 성모 마리아 사도 성인 예언자 선지자 창조주 신화 전도 선교 포교 순교 회개 참회 고해 안식일 라마단 성지순례 십계명 복음서 구약 신약 계율 해탈 득도 깨달음 법당 암자 템플스테이""",
+ """religion buddhism christianity islam hinduism judaism church temple mosque bible prayer priest monk nun god heaven hell angel devil saint""")
+T['의학'] = (['의학', '의료', '보건', '의술'],
+ """의사 간호사 병원 의원 약국 응급실 수술 마취 진단 처방 치료 투약 주사 링거 수혈 이식 재활 검진 엑스레이 초음파 내시경 심전도 혈압 맥박 체온 항생제 진통제 해열제 소화제 백신 면역 항체 바이러스 세균 박테리아 병원균 감염 염증 종양 재발 전이 항암 방사선 처방전 진료 외과 내과 소아과 산부인과 정형외과 신경과 정신과 피부과 안과 이비인후과 치과 비뇨기과 성형외과 마취과 방사선과 한의학 한약 침술 뜸 부항 체질 해부학 생리학 병리학 약리학 면역학 외상 응급처치 인공호흡 심폐소생술 제세동기 붕대 반창고 소독 멸균 청진기 체온계 혈압계 주사기 메스 핀셋 수액 산소호흡기 들것 휠체어 목발 깁스 보청기 틀니 임플란트 예방접종 건강보험 유전자 염색체 호르몬 인슐린 콜레스테롤 비타민 영양제""",
+ """doctor nurse hospital clinic pharmacy surgery diagnosis treatment medicine injection vaccine infection virus bacteria cancer fever pain bandage stethoscope thermometer syringe""")
+T['법률'] = (['법률', '법', '법학', '법령'],
+ """헌법 민법 형법 상법 행정법 민사소송법 형사소송법 노동법 세법 법원 대법원 헌법재판소 고등법원 지방법원 검찰 검찰청 경찰 판사 검사 변호사 법무사 피고인 원고 피고 피의자 피해자 증인 증거 증언 재판 소송 항소 상고 판결 선고 기소 불기소 구속 영장 체포 수사 기소유예 집행유예 징역 금고 벌금 과태료 사형 무기징역 형량 형벌 범죄 살인 절도 강도 사기 폭행 상해 횡령 배임 뇌물 위증 계약 채권 채무 담보 저당 소유권 상속 유언 이혼 혼인 친권 호적 등기 공증 조항 조문 법령 법규 시행령 시행규칙 조례 판례 법리 입법 사법 행정 고소 고발 합의 조정 중재 화해 시효 공소시효 무죄 유죄 정당방위 긴급피난 책임 과실 고의 위법 합법 불법 탈법 위헌 합헌 개정 제정 공포 시행 국회 법무부 법정 방청 배심원 국선변호인 사면 가석방 보석""",
+ """law court judge lawyer prosecutor police crime trial verdict sentence prison fine contract witness evidence appeal constitution legal illegal""")
+T['경제'] = (['경제', '경영', '금융', '재테크'],
+ """시장 수요 공급 가격 물가 인플레이션 디플레이션 환율 금리 이자 대출 예금 적금 저축 투자 주식 채권 펀드 보험 연금 증권 주가 배당 상장 은행 중앙은행 화폐 통화 지폐 동전 신용카드 소득 소비 생산 분배 무역 수출 수입 관세 자유무역 보호무역 독점 과점 경쟁 기업 회사 법인 자본 자산 부채 이익 손실 흑자 적자 매출 비용 원가 세금 소득세 부가가치세 법인세 재정 예산 국채 실업 고용 임금 노동 노조 파업 불황 호황 경기 침체 성장률 국내총생산 국민소득 가계 가계부 창업 벤처 합병 인수 파산 도산 상표 특허 브랜드 마케팅 유통 도매 소매 물류 재고 수수료 할인 프리미엄 부동산 임대 전세 월세 담보대출 신용 파생상품 선물 옵션 환전 송금 계좌 잔액 통장 공모주 상여금 퇴직금 최저임금 복지 세율 경상수지 무역수지 외환보유고""",
+ """economy market price demand supply bank money loan interest stock bond fund insurance tax profit loss income cost trade export import budget salary""")
+T['예체'] = (['예체', '예술', '예체능', '미술', '음악'],
+ """미술 음악 체육 무용 연극 영화 조각 회화 판화 수채화 유화 동양화 서양화 소묘 데생 스케치 크로키 드로잉 조소 공예 도자기 서예 사진 디자인 만화 애니메이션 오페라 뮤지컬 발레 교향곡 협주곡 소나타 합창 독창 합주 작곡 지휘 연주 노래 가요 동요 민요 판소리 탈춤 풍물 국악 클래식 재즈 힙합 트로트 미술관 박물관 공연장 극장 전시회 콘서트 연주회 공연 무대 배우 감독 화가 조각가 음악가 무용수 가수 작곡가 지휘자 화랑 캔버스 이젤 물감 붓 팔레트 악보 오선지 음표 쉼표 박자 장단 가락 화음 음계 반주 편곡 즉흥 체조 육상 구기 수영 달리기 유도 태권도 씨름 줄넘기 피구 축구 농구 배구 야구 탁구""",
+ """art music dance drama film sculpture painting drawing opera ballet concert song theater museum gallery singer painter actor director orchestra""")
+T['공학'] = (['공학', '기술', '기계', '건축', '전기'],
+ """기계 전기 전자 건축 토목 화공 항공 조선 자동차 로봇 반도체 회로 센서 모터 엔진 터빈 기어 베어링 피스톤 실린더 밸브 펌프 보일러 변압기 발전소 송전탑 배터리 태양광 풍력 원자력 용접 주조 단조 절삭 선반 밀링 드릴 도면 설계 공정 시공 콘크리트 철근 철골 교량 댐 터널 도로 항만 상수도 하수도 고층건물 통신 안테나 인공위성 광섬유 레이저 드론 자동화 전동기 발전기 증기기관 내연기관 제트엔진 연료전지 전기차 수소차 나사 볼트 너트 못 망치 드라이버 렌치 펜치 톱 대패 줄자 수평계 저울 스패너 도르래 크레인 지렛대 용광로 제철 제강 압연 도금 합금 세라믹 플라스틱 섬유 신소재 나노 정밀 측정 제어""",
+ """engineering machine engine motor gear valve pump boiler turbine battery circuit sensor robot bridge dam tunnel concrete steel welding drill laser drone antenna satellite""")
+T['군사'] = (['군사', '군대', '국방', '무기', '전쟁'],
+ """군대 육군 해군 공군 해병대 특수부대 사단 연대 대대 중대 소대 분대 병장 상병 일병 이병 하사 중사 상사 원사 준위 소위 중위 대위 소령 중령 대령 준장 소장 중장 대장 원수 장군 사령관 지휘관 참모 병사 훈련병 신병 예비군 민방위 징병 입대 제대 전역 훈련 사격 행군 야영 보초 경계 작전 전투 전쟁 전술 전략 공격 방어 후퇴 포위 매복 기습 정찰 첩보 보급 무기 소총 권총 기관총 저격총 대포 박격포 로켓포 미사일 탄도탄 순항미사일 폭탄 수류탄 지뢰 어뢰 기뢰 탱크 전차 장갑차 자주포 전투기 폭격기 헬기 구축함 순양함 전함 항공모함 잠수함 군함 군용기 방탄복 철모 군화 군복 계급장 훈장 군기 국방 안보 휴전 정전 평화 점령 침략 방위 동맹 연합군 유엔군 사령부 병영 막사 참호 토치카 요새 성곽 진지""",
+ """army navy air force soldier general colonel major captain lieutenant sergeant private rifle pistol cannon missile bomb tank submarine destroyer carrier fighter bomber war battle""")
+T['인문'] = (['인문', '인문학', '철학', '문학', '언어'],
+ """철학 문학 역사 언어 윤리 논리 미학 심리학 사회학 인류학 고고학 신화 전설 설화 민담 소설 시 수필 희곡 비평 사상 이념 가치 관념 실존 본질 이성 감성 인식 존재 자유 평등 정의 도덕 예절 문화 문명 전통 관습 풍속 사회 언어학 문법 음운 어휘 의미 한글 한자 맞춤법 표준어 사투리 방언 고전 사전 도서관 서점 독서 저술 번역 해석 교양 학문 인문학 사회과학 자연과학 철학자 사상가 문학가 시인 소설가 수필가 극작가 평론가 동화 우화 일기 편지 자서전 전기 역사서 고전문학 현대문학 시조 향가 가사 판소리 한시 서사시 서정시 운율 비유 은유 직유 상징 주제 줄거리 인물 배경 사건 갈등 결말""",
+ """philosophy literature history language ethics logic aesthetics psychology sociology myth legend novel poem essay drama thought culture civilization tradition grammar vocabulary dictionary library""")

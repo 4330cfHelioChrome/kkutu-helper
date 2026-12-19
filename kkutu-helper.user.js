@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kkutu Word Helper
 // @namespace    https://github.com/4330cfHelioChrome/kkutu-helper
-// @version      1.0.0
+// @version      1.0.1
 // @description  Reads the current chain letter on Kkutu and lists usable words.
 // @match        https://kkutu.io/*
 // @grant        GM_xmlhttpRequest
@@ -12,7 +12,9 @@
 // @run-at       document-idle
 // ==/UserScript==
 
-GM_addStyle(`#kh-panel{position:fixed;top:60px;right:10px;width:230px;max-height:70vh;z-index:2147483647;background:#1e1e2ecc;color:#eee;font:13px/1.4 sans-serif;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;box-shadow:0 2px 10px #0008}
+GM_addStyle(`#kh-panel #kh-list .kh-w{color:#fff!important;font:13px/1.4 sans-serif!important;display:inline!important;visibility:visible!important;opacity:1!important;text-indent:0!important;background:none!important}
+#kh-panel #kh-list small{font:11px sans-serif!important;color:#999!important;display:inline!important}
+#kh-panel{position:fixed;top:60px;right:10px;width:230px;max-height:70vh;z-index:2147483647;background:#1e1e2ecc;color:#eee;font:13px/1.4 sans-serif;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;box-shadow:0 2px 10px #0008}
 #kh-panel *{box-sizing:border-box}
 #kh-head{display:flex;justify-content:space-between;align-items:center;cursor:move;font-weight:bold}
 #kh-head button{background:none;border:0;color:#eee;cursor:pointer;font-size:14px}
@@ -101,8 +103,9 @@ GM_addStyle(`#kh-panel{position:fixed;top:60px;right:10px;width:230px;max-height
     list.innerHTML = '';
     for (const { w, f } of rows.slice(0, 60)) {
       const d = document.createElement('div');
-      d.innerHTML = `<span></span><small>${f}</small>`;
-      d.firstChild.textContent = w;
+      const s = document.createElement('span'); s.className = 'kh-w'; s.textContent = w;
+      const n = document.createElement('small'); n.textContent = f;
+      d.append(s, n);
       d.title = 'Click: copy + fill input. Right-click: mark used';
       d.onclick = () => { navigator.clipboard?.writeText(w).catch(() => {}); const i = document.querySelector('.game-input input, #Talk'); if (i) { i.value = w; i.focus(); } };
       d.oncontextmenu = (e) => { e.preventDefault(); used.add(w); render(); };

@@ -19,6 +19,7 @@ Chrome extension (MV3). Reads the required chain letter from the Kkutu game scre
 Click **Word lists** in the panel. Settings are stored per site (kkutu.io and kkutu.kr are separate).
 - **Base dictionary** checkbox: turn the built-in 363k-word list on/off.
 - **Import .txt**: add your own list (one word per line), e.g. kkutu.kr special 낱말집 words. Each list can be toggled or deleted.
+- **Auto** (default on): the panel reads the room's 낱말집 names (e.g. 속담, 이온) from the page. Imported lists named exactly like a room pack (file `속담.txt` -> list `속담`) are used only while that pack is active; other lists are ignored until you turn Auto off.
 - Tip: untick Base dictionary to see only the words from your lists.
 
 ## Files

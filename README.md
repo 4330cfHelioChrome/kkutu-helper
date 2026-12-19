@@ -7,6 +7,9 @@ Chrome extension (MV3). Reads the required chain letter from the Kkutu game scre
 2. Load unpacked -> select this folder.
 3. Open https://kkutu.io/ and join a game.
 
+## Layout
+The main view is compact: the required letter, mission/shield/lock chips, a sort box and the word list. Everything else (mode, length, ends-with, rules, Pick letter, word lists) is behind the single gear button. Notices and errors appear as a short message under the header.
+
 ## Features
 - Auto-detects the current letter (`.jjo-display` or kkutu.kr `div.mx-auto`); manual letter box overrides it.
 - If the detected letter is wrong: click **Pick**, then click the required letter on the game screen. The selector is saved in localStorage.

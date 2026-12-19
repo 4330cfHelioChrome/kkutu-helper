@@ -10,6 +10,7 @@ Chrome extension (MV3). Reads the required chain letter from the Kkutu game scre
 ## Features
 - Auto-detects the current letter (`.jjo-display` or kkutu.kr `div.mx-auto`); manual letter box overrides it.
 - If the detected letter is wrong: click **Pick**, then click the required letter on the game screen. The selector is saved in localStorage.
+- Wrong word typed: if the letter spot shows anything other than `X` / `X (Y)` / one English letter (e.g. your mistyped word), the helper keeps the current list until the real letter returns.
 - Initial-sound rule (두음법칙): 리->이, 라->나, 녀->여 etc.
 - Sort (default: longest): 긴 순, 짧은 순, 방어단어 적은 순 (fewest follow-up words), 가나다순.
 - Filters: min length, "ends with".

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Kkutu Word Helper",
-  "version": "1.12.3",
+  "version": "1.13.0",
   "description": "Reads the current chain letter on Kkutu and lists usable words.",
   "content_scripts": [
     {
@@ -12,6 +12,6 @@
     }
   ],
   "web_accessible_resources": [
-    { "resources": ["words.txt", "words-en.txt"], "matches": ["<all_urls>"] }
+    { "resources": ["words.txt", "words-en.txt", "words-en-full.txt"], "matches": ["<all_urls>"] }
   ]
 }

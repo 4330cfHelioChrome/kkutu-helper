@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kkutu Word Helper
 // @namespace    https://github.com/4330cfHelioChrome/kkutu-helper
-// @version      1.14.1
+// @version      1.15.0
 // @description  Reads the current chain letter on Kkutu and lists usable words.
 // @match        https://kkutu.io/*
 // @match        https://kkutu.kr/*
@@ -100,7 +100,7 @@
   };
   const loadTopics = () => {
     const apply = (t) => { try { builtinTopics = JSON.parse(t).topics; } catch (e) { note('Bad topics.json'); return; } rebuild(); renderLists(); refresh(true); };
-    const key = 'topics_1.14.1'; // bump with the version so updated topic lists are re-downloaded
+    const key = 'topics_1.15.0'; // bump with the version so updated topic lists are re-downloaded
     let cached = ''; try { cached = GM_getValue(key, ''); } catch (e) {}
     if (cached && cached.length > 1000) { setTimeout(() => apply(cached), 0); return; }
     GM_xmlhttpRequest({
@@ -207,7 +207,7 @@
   p.id = 'kh-panel';
   p.innerHTML = `
     <div id="kh-head">
-      <div id="kh-title"><span id="kh-char"></span><div><b>Kkutu Helper</b><small>v1.14.1</small></div></div>
+      <div id="kh-title"><span id="kh-char"></span><div><b>Kkutu Helper</b><small>v1.15.0</small></div></div>
       <div id="kh-actions"><button id="kh-gear" title="Settings">&#9881;</button><button id="kh-min" title="Minimize">&#8211;</button></div>
     </div>
     <div id="kh-toast"></div>

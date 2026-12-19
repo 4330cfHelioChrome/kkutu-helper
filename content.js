@@ -65,7 +65,13 @@
   shadow.appendChild(p);
   document.documentElement.appendChild(host);
   const $ = (s) => p.querySelector(s);
-  $('#kh-min').onclick = () => p.classList.toggle('kh-min');
+  // Buttons react to pointerup (and click as fallback) in case the site swallows click events.
+  const tap = (el, fn) => {
+    let last = 0;
+    const h = (e) => { e.stopPropagation(); if (Date.now() - last < 500) return; last = Date.now(); fn(e); };
+    el.addEventListener('pointerup', h); el.addEventListener('click', h);
+  };
+  tap($('#kh-min'), () => p.classList.toggle('kh-min'));
   let drag = null;
   $('#kh-head').onmousedown = (e) => { drag = [e.clientX - p.offsetLeft, e.clientY - p.offsetTop]; };
   addEventListener('mousemove', (e) => { if (drag) { p.style.left = e.clientX - drag[0] + 'px'; p.style.top = e.clientY - drag[1] + 'px'; p.style.right = 'auto'; } });
@@ -122,23 +128,38 @@
   };
   function setSrc() { $('#kh-src').textContent = selector ? 'src: ' + selector : 'src: auto (.jjo-display) - click Pick, then click the required letter on screen'; }
   setSrc();
-  $('#kh-pick').onclick = (e) => {
-    e.stopPropagation();
+  const note = (t) => { $('#kh-src').textContent = t; };
+  // Pick mode: a full-screen transparent layer inside our shadow root receives the click
+  // (site scripts cannot block it), then we look at what is underneath that point.
+  tap($('#kh-pick'), () => {
+    const ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;cursor:crosshair;background:rgba(255,216,102,.12);z-index:1';
+    shadow.appendChild(ov);
     p.classList.add('kh-picking');
-    const onClick = (ev) => {
-      if (ev.composedPath().includes(host)) return;
-      ev.preventDefault(); ev.stopPropagation();
-      document.removeEventListener('click', onClick, true);
-      p.classList.remove('kh-picking');
-      let el = ev.target;
-      // climb to the smallest element that still holds a Hangul letter
-      while (el.parentElement && !HANGUL.test(el.textContent) && el !== document.body) el = el.parentElement;
-      selector = cssPath(el);
+    note('Pick mode: click the required letter on screen (Esc = cancel)');
+    const end = () => { ov.remove(); p.classList.remove('kh-picking'); removeEventListener('keydown', onKey, true); };
+    const onKey = (ev) => { if (ev.key === 'Escape') { end(); setSrc(); } };
+    addEventListener('keydown', onKey, true);
+    let fired = false;
+    const onPick = (ev) => {
+      if (fired) return; fired = true;
+      const pt = ev.changedTouches ? ev.changedTouches[0] : ev;
+      const stack = document.elementsFromPoint(pt.clientX, pt.clientY).filter(x => x !== host && x !== document.documentElement && x !== document.body);
+      end();
+      const top = stack[0];
+      if (!top) { note('Nothing found under the click.'); return; }
+      const hit = stack.find(x => HANGUL.test(x.textContent) && x.textContent.trim().length <= 12);
+      if (!hit) {
+        const tag = top.tagName.toLowerCase();
+        note(['canvas', 'iframe', 'img', 'svg', 'video'].includes(tag) ? 'Clicked <' + tag + '>: letter is drawn as image/canvas, not readable text.' : 'No short Hangul text under click. Top element: <' + tag + '> "' + top.textContent.trim().slice(0, 20) + '"');
+        return;
+      }
+      selector = cssPath(hit);
       store.set(selector);
       setSrc(); cur = ''; tick();
     };
-    document.addEventListener('click', onClick, true);
-  };
+    ['pointerdown', 'mousedown', 'touchstart', 'pointerup', 'mouseup', 'click'].forEach(t => ov.addEventListener(t, onPick));
+  });
   function readChar() {
     let el = null;
     if (selector) { try { el = document.querySelector(selector); } catch (e) {} }

@@ -1,32 +1,15 @@
 // ==UserScript==
 // @name         Kkutu Word Helper
 // @namespace    https://github.com/4330cfHelioChrome/kkutu-helper
-// @version      1.0.1
+// @version      1.1.0
 // @description  Reads the current chain letter on Kkutu and lists usable words.
 // @match        https://kkutu.io/*
 // @grant        GM_xmlhttpRequest
 // @grant        GM_getValue
 // @grant        GM_setValue
-// @grant        GM_addStyle
 // @connect      raw.githubusercontent.com
 // @run-at       document-idle
 // ==/UserScript==
-
-GM_addStyle(`#kh-panel #kh-list .kh-w{color:#fff!important;font:13px/1.4 sans-serif!important;display:inline!important;visibility:visible!important;opacity:1!important;text-indent:0!important;background:none!important}
-#kh-panel #kh-list small{font:11px sans-serif!important;color:#999!important;display:inline!important}
-#kh-panel{position:fixed;top:60px;right:10px;width:230px;max-height:70vh;z-index:2147483647;background:#1e1e2ecc;color:#eee;font:13px/1.4 sans-serif;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;box-shadow:0 2px 10px #0008}
-#kh-panel *{box-sizing:border-box}
-#kh-head{display:flex;justify-content:space-between;align-items:center;cursor:move;font-weight:bold}
-#kh-head button{background:none;border:0;color:#eee;cursor:pointer;font-size:14px}
-#kh-char{font-size:20px;color:#ffd866}
-#kh-row{display:flex;gap:4px}
-#kh-row input,#kh-row select{flex:1;min-width:0;background:#333;color:#eee;border:1px solid #555;border-radius:4px;padding:2px 4px}
-#kh-list{overflow-y:auto;flex:1;display:flex;flex-direction:column}
-#kh-list div{padding:2px 4px;cursor:pointer;border-radius:3px;display:flex;justify-content:space-between}
-#kh-list div:hover{background:#445}
-#kh-list small{color:#999}
-#kh-panel.kh-min #kh-body{display:none}
-`);
 
 (() => {
   const HANGUL = /[가-힣]/;
@@ -59,12 +42,29 @@ GM_addStyle(`#kh-panel #kh-list .kh-w{color:#fff!important;font:13px/1.4 sans-se
     ready = true; refresh(true);
   };
   const cached = GM_getValue('words', '');
-  if (cached) build(cached);
+  if (cached) setTimeout(() => build(cached), 0);
   else GM_xmlhttpRequest({ method: 'GET', url: WORDS_URL, onload: (r) => { GM_setValue('words', r.responseText); build(r.responseText); } });
 
   const followers = (w) => starts(w[w.length - 1]).reduce((n, c) => n + (index.get(c)?.length || 0), 0);
 
   // ---------- panel ----------
+  // Shadow DOM isolates the panel from the site's CSS.
+  const CSS = `#kh-panel{position:fixed;top:60px;right:10px;width:230px;max-height:70vh;z-index:2147483647;background:#1e1e2ecc;color:#eee;font:13px/1.4 sans-serif;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;box-shadow:0 2px 10px #0008}
+#kh-panel *{box-sizing:border-box}
+#kh-head{display:flex;justify-content:space-between;align-items:center;cursor:move;font-weight:bold}
+#kh-head button{background:none;border:0;color:#eee;cursor:pointer;font-size:14px}
+#kh-char{font-size:20px;color:#ffd866}
+#kh-row{display:flex;gap:4px}
+#kh-row input,#kh-row select{flex:1;min-width:0;background:#333;color:#eee;border:1px solid #555;border-radius:4px;padding:2px 4px}
+#kh-list{overflow-y:auto;flex:1;display:flex;flex-direction:column}
+#kh-list div{padding:2px 4px;cursor:pointer;border-radius:3px;display:flex;justify-content:space-between}
+#kh-list div:hover{background:#445}
+#kh-list small{color:#999}
+#kh-panel.kh-min #kh-body{display:none}`;
+  const host = document.createElement('div');
+  host.style.cssText = 'all:initial;position:fixed;top:0;left:0;z-index:2147483647';
+  const shadow = host.attachShadow({ mode: 'open' });
+  const st = document.createElement('style'); st.textContent = CSS; shadow.appendChild(st);
   const p = document.createElement('div');
   p.id = 'kh-panel';
   p.innerHTML = `
@@ -76,7 +76,8 @@ GM_addStyle(`#kh-panel #kh-list .kh-w{color:#fff!important;font:13px/1.4 sans-se
         <input id="kh-filter" placeholder="ends with"></div>
       <div id="kh-list"></div>
     </div>`;
-  document.body.appendChild(p);
+  shadow.appendChild(p);
+  document.documentElement.appendChild(host);
   const $ = (s) => p.querySelector(s);
   $('#kh-min').onclick = () => p.classList.toggle('kh-min');
   let drag = null;

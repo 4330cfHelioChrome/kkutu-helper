@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kkutu Word Helper
 // @namespace    https://github.com/4330cfHelioChrome/kkutu-helper
-// @version      1.3.0
+// @version      1.4.0
 // @description  Reads the current chain letter on Kkutu and lists usable words.
 // @match        https://kkutu.io/*
 // @match        https://kkutu.kr/*
@@ -35,7 +35,9 @@
   const index = new Map(); // first syllable -> words[]
   // Per-site settings: base dictionary on/off + imported word lists (e.g. kkutu.kr special 낱말집)
   const CFG_KEY = 'kh-lists:' + location.hostname;
-  let cfg = { base: true, lists: [] };
+  let cfg = { base: true, auto: true, lists: [] };
+  let packs = []; // pack (낱말집) names shown by the room, read from the page
+  const isActive = (l) => l.enabled && (!cfg.auto || !packs.length || packs.includes(l.name));
   try { cfg = Object.assign(cfg, JSON.parse(localStorage.getItem(CFG_KEY) || '{}')); } catch (e) {}
   const saveCfg = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); return true; } catch (e) { return false; } };
   let baseWords = [];
@@ -44,7 +46,7 @@
     const seen = new Set();
     const add = (w) => { if (!w || seen.has(w) || !/^[가-힣]/.test(w)) return; seen.add(w); const k = w[0]; (index.get(k) || index.set(k, []).get(k)).push(w); };
     if (cfg.base) baseWords.forEach(add);
-    cfg.lists.forEach(l => l.enabled && l.words.forEach(add));
+    cfg.lists.forEach(l => isActive(l) && l.words.forEach(add));
     ready = true;
   }
   let ready = false;
@@ -67,6 +69,8 @@
 #kh-panel.kh-picking{outline:2px solid #ffd866}
 #kh-lists{background:#2a2a3c;border-radius:4px;padding:4px;display:flex;flex-direction:column;gap:3px;font-size:12px}
 #kh-lists button,#kh-lists-btn{background:#444;color:#eee;border:0;border-radius:4px;padding:3px;cursor:pointer}
+#kh-packs{color:#9cf;font-size:11px}
+#kh-custom .kh-on{color:#ffd866;font-weight:bold}
 #kh-custom div{display:flex;justify-content:space-between;align-items:center}
 #kh-custom button{width:auto;padding:0 5px;background:none}
 #kh-head button{background:none;border:0;color:#eee;cursor:pointer;font-size:14px}
@@ -95,6 +99,8 @@
       <button id="kh-lists-btn">Word lists</button>
       <div id="kh-lists" style="display:none">
         <label><input type="checkbox" id="kh-base"> Base dictionary</label>
+        <label><input type="checkbox" id="kh-auto"> Auto: use lists named like room packs</label>
+        <div id="kh-packs"></div>
         <div id="kh-custom"></div>
         <button id="kh-import">Import .txt (one word per line)</button>
         <input type="file" id="kh-file" accept=".txt,text/plain" multiple style="display:none">
@@ -114,12 +120,15 @@
   // ---------- word lists ----------
   function renderLists() {
     $('#kh-base').checked = cfg.base;
+    $('#kh-auto').checked = cfg.auto;
+    $('#kh-packs').textContent = packs.length ? 'Room packs: ' + packs.join(', ') : 'Room packs: none detected';
     const box = $('#kh-custom'); box.innerHTML = '';
     cfg.lists.forEach((l, i) => {
       const row = document.createElement('div');
       const lab = document.createElement('label');
       const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = l.enabled;
       cb.onchange = () => { l.enabled = cb.checked; saveCfg(); rebuild(); render(); };
+      if (packs.includes(l.name)) lab.className = 'kh-on';
       lab.append(cb, ' ' + l.name + ' (' + l.words.length + ')');
       const del = document.createElement('button'); del.textContent = 'x'; del.title = 'Delete list';
       tap(del, () => { cfg.lists.splice(i, 1); saveCfg(); rebuild(); renderLists(); render(); });
@@ -127,6 +136,7 @@
     });
   }
   tap($('#kh-lists-btn'), () => { const l = $('#kh-lists'); l.style.display = l.style.display === 'none' ? 'flex' : 'none'; });
+  $('#kh-auto').onchange = () => { cfg.auto = $('#kh-auto').checked; saveCfg(); rebuild(); render(); };
   $('#kh-base').onchange = () => { cfg.base = $('#kh-base').checked; saveCfg(); rebuild(); render(); };
   tap($('#kh-import'), () => $('#kh-file').click());
   $('#kh-file').onchange = async (e) => {
@@ -237,7 +247,14 @@
     const m = el && el.textContent.match(HANGUL);
     return m ? m[0] : '';
   }
+  // Room packs: <li><div class="truncate"><i style="mask-image:..."></i>NAME</div></li>
+  function detectPacks() {
+    return [...document.querySelectorAll('li > div.truncate')].filter(d => d.querySelector(':scope > i[style*="mask-image"]')).map(d => d.textContent.trim()).filter(Boolean);
+  }
+  let packsKey = '';
   function tick() {
+    const pk = detectPacks();
+    if (pk.join('|') !== packsKey) { packsKey = pk.join('|'); packs = pk; rebuild(); renderLists(); render(); }
     const c = readChar();
     if (c !== cur) { cur = c; if (c) $('#kh-in').value = ''; render(); }
   }

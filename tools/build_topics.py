@@ -2,13 +2,13 @@
 """Builds topics.json from topics_a/b/c.py. Run from the repo root: python3 tools/build_topics.py"""
 import json, re, sys, os
 sys.path.insert(0, os.path.dirname(__file__))
-import topics_a, topics_b, topics_c
+import topics_a, topics_b, topics_c, topics_d
 
 # words that were typed by mistake / do not belong to the topic
 REMOVE = {'동물': {'곰팡이', '강아지풀', '하마새끼', '늑대개', '오랑', '새끼양', '장수하늘소', '곰팡'}}
 
 out = []
-for mod in (topics_a, topics_b, topics_c):
+for mod in (topics_a, topics_b, topics_c, topics_d):
     for name, (aliases, ko, en) in mod.T.items():
         kos = []
         for w in ko.split():

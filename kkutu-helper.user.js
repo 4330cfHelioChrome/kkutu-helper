@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kkutu Word Helper
 // @namespace    https://github.com/4330cfHelioChrome/kkutu-helper
-// @version      1.8.0
+// @version      1.8.1
 // @description  Reads the current chain letter on Kkutu and lists usable words.
 // @match        https://kkutu.io/*
 // @match        https://kkutu.kr/*
@@ -119,7 +119,7 @@
   const p = document.createElement('div');
   p.id = 'kh-panel';
   p.innerHTML = `
-    <div id="kh-head"><span>Kkutu Helper <small style="font-weight:normal;color:#999">v1.8.0</small> <span id="kh-char"></span></span><span><button id="kh-pick" title="Pick the on-screen letter">Pick</button><button id="kh-min">_</button></span></div>
+    <div id="kh-head"><span>Kkutu Helper <small style="font-weight:normal;color:#999">v1.8.1</small> <span id="kh-char"></span></span><span><button id="kh-pick" title="Pick the on-screen letter">Pick</button><button id="kh-min">_</button></span></div>
     <div id="kh-src"></div>
     <div id="kh-count" style="font-size:11px;color:#999"></div>
     <div id="kh-body" style="display:contents">
@@ -331,11 +331,11 @@
     return [...document.querySelectorAll('li > div.truncate')].filter(d => d.querySelector(':scope > i[style*="mask-image"]')).map(d => d.textContent.trim()).filter(Boolean);
   }
   // Word history: <li><div class='flex ...'><span>#2</span><div class='... break-all ...'>태안-반도</div>...
-  // Syllable-break marks ('-', '^') are removed. An empty history means the round has not started.
+  // Every character except Hangul/English letters ('-', '^', spaces, digits, symbols) is removed. An empty history means the round has not started.
   function detectUsed() {
     return [...document.querySelectorAll('li > div.flex > div.break-all')]
       .filter(d => d.parentElement.querySelector(':scope > span'))
-      .map(d => d.textContent.trim().replace(/[-^\s]/g, '').toLowerCase()).filter(Boolean);
+      .map(d => d.textContent.replace(/[^가-힣A-Za-z]/g, '').toLowerCase()).filter(Boolean);
   }
   let packsKey = '';
   // Shield (보호막): the page shows a lucide 'diamond-minus' svg icon while a shield is active

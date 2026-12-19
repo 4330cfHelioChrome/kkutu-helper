@@ -1,9 +1,9 @@
 # Topic word data, part C
 T = {}
-T['스포츠'] = (['스포츠', '운동', '체육', '경기'],
+T['스포츠'] = (['스포츠', '운동', '체육', '경기', '예체'],
  """축구 야구 농구 배구 탁구 테니스 배드민턴 골프 볼링 당구 핸드볼 럭비 미식축구 하키 아이스하키 컬링 스케이팅 피겨스케이팅 쇼트트랙 스피드스케이팅 스키 스노보드 썰매 루지 봅슬레이 수영 다이빙 수구 싱크로나이즈드 서핑 요트 카누 조정 윈드서핑 낚시 등산 암벽등반 마라톤 달리기 단거리 장거리 허들 높이뛰기 멀리뛰기 장대높이뛰기 삼단뛰기 창던지기 원반던지기 포환던지기 해머던지기 이어달리기 육상 체조 리듬체조 기계체조 평균대 철봉 평행봉 도마 안마 링 양궁 사격 펜싱 유도 태권도 검도 합기도 씨름 레슬링 권투 복싱 이종격투기 역도 보디빌딩 요가 필라테스 헬스 에어로빅 자전거 사이클 승마 철인삼종 트라이애슬론 오륜 올림픽 월드컵 패럴림픽 아시안게임 스쿼시 크리켓 피구 줄다리기 줄넘기 제기차기 연날리기""",
  """soccer football baseball basketball volleyball tennis badminton golf bowling hockey rugby swimming diving skiing skating surfing sailing fishing running marathon gymnastics archery shooting fencing judo taekwondo boxing wrestling weightlifting yoga cycling riding""")
-T['악기'] = (['악기', '국악', '악기 이름'],
+T['악기'] = (['악기', '국악', '악기 이름', '예체'],
  """피아노 바이올린 비올라 첼로 콘트라베이스 하프 기타 베이스기타 일렉트릭기타 우쿨렐레 만돌린 밴조 플루트 피콜로 오보에 클라리넷 바순 색소폰 트럼펫 트롬본 튜바 호른 코넷 리코더 하모니카 오카리나 팬플루트 아코디언 오르간 파이프오르간 신시사이저 드럼 북 작은북 큰북 팀파니 탬버린 트라이앵글 심벌즈 실로폰 마림바 비브라폰 캐스터네츠 징 장구 꽹과리 가야금 거문고 해금 대금 소금 단소 피리 아쟁 양금 태평소 나발 소고 편종 편경 박 어 축 북청 사물놀이 장고 라이어 시타르 가믈란 북소리 칼림바 멜로디언 건반 현악기 관악기 타악기 건반악기""",
  """piano violin viola cello harp guitar ukulele flute piccolo oboe clarinet bassoon saxophone trumpet trombone tuba horn recorder harmonica accordion organ drum tambourine triangle cymbals xylophone""")
 T['색깔'] = (['색깔', '색', '색채', '컬러'],

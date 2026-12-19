@@ -102,7 +102,7 @@
   const p = document.createElement('div');
   p.id = 'kh-panel';
   p.innerHTML = `
-    <div id="kh-head"><span>Kkutu Helper <small style="font-weight:normal;color:#999">v1.10.0</small> <span id="kh-char"></span></span><span><button id="kh-pick" title="Pick the on-screen letter">Pick</button><button id="kh-min">_</button></span></div>
+    <div id="kh-head"><span>Kkutu Helper <small style="font-weight:normal;color:#999">v1.10.1</small> <span id="kh-char"></span></span><span><button id="kh-pick" title="Pick the on-screen letter">Pick</button><button id="kh-min">_</button></span></div>
     <div id="kh-src"></div>
     <div id="kh-count" style="font-size:11px;color:#999"></div>
     <div id="kh-body" style="display:contents">
@@ -369,7 +369,7 @@
     document.querySelectorAll('ol > li').forEach(li => {
       const lab = li.querySelector(':scope > div > label'), bon = li.querySelector(':scope > div > b');
       if (!lab || !bon || !/^\+\d+$/.test(bon.textContent.trim())) return;
-      const m = { text: lab.textContent.trim().replace(/\s+/g, ' '), key: ((lab.querySelector('b') || {}).textContent || '').trim(), bonus: +bon.textContent.trim().slice(1), dim: li.classList.contains('opacity-50') };
+      const m = { text: lab.textContent.trim().replace(/\s+/g, ' '), key: ((lab.querySelector('b') || {}).textContent || '').trim(), bonus: +bon.textContent.trim().slice(1), dim: false }; // opacity is ignored: every mission counts
       m.pred = missionPred(m);
       out.push(m);
     });

@@ -32,11 +32,11 @@ The main view is compact: the required letter, mission/shield/lock chips, a sort
 - When a shield icon (`svg.lucide-diamond-minus`) is on the page, killer words are hidden ("Shield ON"). Untick "Hide killer words when shield" to keep them. "Force shield" turns the behavior on by hand.
 
 ## Built-in topic lists (단어 대결)
-`topics.json` holds ~34 hand-made topic lists (about 2,850 Korean and 1,000 English words): 자연, 동물, 곤충, 조류, 어류, 식물, 꽃, 나무, 과일, 채소, 음식, 인체, 질병, 원소 이름, 화학, 이온, 수학, 물리, 천문, 컴퓨터, 직업, 스포츠, 악기, 색깔, 나라, 지명, 교통, 옷, 가구, 학교, 날씨, 감정, 광물, 역사.
+`topics.json` holds ~44 hand-made topic lists (about 4,000 Korean and 1,300 English words). It covers all 18 base topics of the game (일반, 역사, 인명, 종교, 식물, 의학, 화학, 동물, 법률, 지명, 경제, 예체, 물리, 공학, 자연, 군사, 수학, 인문) plus 곤충, 조류, 어류, 꽃, 나무, 과일, 채소, 음식, 인체, 질병, 원소 이름, 이온, 천문, 컴퓨터, 직업, 스포츠, 악기, 색깔, 나라, 교통, 옷, 가구, 학교, 날씨, 감정, 광물.
 - When the room topic (e.g. `(자연)`, a room pack name) matches a list's name or alias, its words are shown in topic mode. Settings > Word lists > "Built-in topic lists" turns this on/off and shows which lists are in use.
 - "Topic words" (Search settings): Auto follows the language of the words already played, or force Korean/English/Both.
 - The lists are small and not the game's own data. Use the red x to ban rejected words and "Add a word" for missing ones. Not included: 속담 (full sentences) and 한국 대중음악.
-- Edit/extend: change `tools/topics_a.py`, `topics_b.py` or `topics_c.py` (name -> aliases, Korean words, English words) and run `python3 tools/build_topics.py`.
+- Edit/extend: change `tools/topics_a.py` ... `topics_d.py` (name -> aliases, Korean words, English words) and run `python3 tools/build_topics.py`.
 
 ## Word lists (per site)
 Click **Word lists** in the panel. Settings are stored per site (kkutu.io and kkutu.kr are separate).

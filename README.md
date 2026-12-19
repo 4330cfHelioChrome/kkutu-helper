@@ -16,8 +16,7 @@ Chrome extension (MV3). Reads the required chain letter from the Kkutu game scre
 
 ## Files
 - `manifest.json` - extension config, target sites.
-- `content.js` - screen reading, word index, panel logic.
-- `panel.css` - panel style.
+- `content.js` - screen reading, word index, panel (Shadow DOM, CSS embedded).
 - `words.txt` - 363k Korean words (2+ syllables, Hangul only) from acidsound/korean_wordlist.
 
 ## Notes

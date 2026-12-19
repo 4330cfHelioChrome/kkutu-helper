@@ -19,13 +19,23 @@
   const starts = (ch) => { const d = dueum(ch); return d ? [ch, d] : [ch]; };
 
   const index = new Map(); // first syllable -> words[]
+  // Per-site settings: base dictionary on/off + imported word lists (e.g. kkutu.kr special 낱말집)
+  const CFG_KEY = 'kh-lists:' + location.hostname;
+  let cfg = { base: true, lists: [] };
+  try { cfg = Object.assign(cfg, JSON.parse(localStorage.getItem(CFG_KEY) || '{}')); } catch (e) {}
+  const saveCfg = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); return true; } catch (e) { return false; } };
+  let baseWords = [];
+  function rebuild() {
+    index.clear();
+    const seen = new Set();
+    const add = (w) => { if (!w || seen.has(w) || !/^[가-힣]/.test(w)) return; seen.add(w); const k = w[0]; (index.get(k) || index.set(k, []).get(k)).push(w); };
+    if (cfg.base) baseWords.forEach(add);
+    cfg.lists.forEach(l => l.enabled && l.words.forEach(add));
+    ready = true;
+  }
   let ready = false;
   fetch(chrome.runtime.getURL('words.txt')).then(r => r.text()).then(t => {
-    for (const w of t.split('\n')) {
-      const k = w[0];
-      (index.get(k) || index.set(k, []).get(k)).push(w);
-    }
-    ready = true; refresh(true);
+    baseWords = t.split('\n'); rebuild(); refresh(true);
   });
 
   const followers = (w) => starts(w[w.length - 1]).reduce((n, c) => n + (index.get(c)?.length || 0), 0);
@@ -37,6 +47,10 @@
 #kh-head{display:flex;justify-content:space-between;align-items:center;cursor:move;font-weight:bold}
 #kh-src{font-size:11px;color:#999;word-break:break-all}
 #kh-panel.kh-picking{outline:2px solid #ffd866}
+#kh-lists{background:#2a2a3c;border-radius:4px;padding:4px;display:flex;flex-direction:column;gap:3px;font-size:12px}
+#kh-lists button,#kh-lists-btn{background:#444;color:#eee;border:0;border-radius:4px;padding:3px;cursor:pointer}
+#kh-custom div{display:flex;justify-content:space-between;align-items:center}
+#kh-custom button{width:auto;padding:0 5px;background:none}
 #kh-head button{background:none;border:0;color:#eee;cursor:pointer;font-size:14px}
 #kh-char{font-size:20px;color:#ffd866}
 #kh-row{display:flex;gap:4px}
@@ -60,6 +74,13 @@
         <select id="kh-sort"><option value="long">긴 순</option><option value="short">짧은 순</option><option value="kill">방어단어 적은 순</option><option value="abc">가나다순</option></select></div>
       <div id="kh-row"><input id="kh-min-len" type="number" min="2" value="2" title="min length">
         <input id="kh-filter" placeholder="ends with"></div>
+      <button id="kh-lists-btn">Word lists</button>
+      <div id="kh-lists" style="display:none">
+        <label><input type="checkbox" id="kh-base"> Base dictionary</label>
+        <div id="kh-custom"></div>
+        <button id="kh-import">Import .txt (one word per line)</button>
+        <input type="file" id="kh-file" accept=".txt,text/plain" multiple style="display:none">
+      </div>
       <div id="kh-list"></div>
     </div>`;
   shadow.appendChild(p);
@@ -72,6 +93,35 @@
     el.addEventListener('pointerup', h); el.addEventListener('click', h);
   };
   tap($('#kh-min'), () => p.classList.toggle('kh-min'));
+  // ---------- word lists ----------
+  function renderLists() {
+    $('#kh-base').checked = cfg.base;
+    const box = $('#kh-custom'); box.innerHTML = '';
+    cfg.lists.forEach((l, i) => {
+      const row = document.createElement('div');
+      const lab = document.createElement('label');
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = l.enabled;
+      cb.onchange = () => { l.enabled = cb.checked; saveCfg(); rebuild(); render(); };
+      lab.append(cb, ' ' + l.name + ' (' + l.words.length + ')');
+      const del = document.createElement('button'); del.textContent = 'x'; del.title = 'Delete list';
+      tap(del, () => { cfg.lists.splice(i, 1); saveCfg(); rebuild(); renderLists(); render(); });
+      row.append(lab, del); box.appendChild(row);
+    });
+  }
+  tap($('#kh-lists-btn'), () => { const l = $('#kh-lists'); l.style.display = l.style.display === 'none' ? 'flex' : 'none'; });
+  $('#kh-base').onchange = () => { cfg.base = $('#kh-base').checked; saveCfg(); rebuild(); render(); };
+  tap($('#kh-import'), () => $('#kh-file').click());
+  $('#kh-file').onchange = async (e) => {
+    const inp = e.target;
+    for (const f of inp.files) {
+      const words = [...new Set((await f.text()).split(/\r?\n/).map(s => s.trim()).filter(Boolean))];
+      cfg.lists.push({ name: f.name.replace(/\.txt$/i, ''), enabled: true, words });
+    }
+    inp.value = '';
+    if (!saveCfg()) note('Storage full: list too large to save (only kept until reload).');
+    rebuild(); renderLists(); render();
+  };
+  renderLists();
   let drag = null;
   $('#kh-head').onmousedown = (e) => { drag = [e.clientX - p.offsetLeft, e.clientY - p.offsetTop]; };
   addEventListener('mousemove', (e) => { if (drag) { p.style.left = e.clientX - drag[0] + 'px'; p.style.top = e.clientY - drag[1] + 'px'; p.style.right = 'auto'; } });

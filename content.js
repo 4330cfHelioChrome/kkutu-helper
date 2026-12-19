@@ -31,6 +31,23 @@
   const followers = (w) => starts(w[w.length - 1]).reduce((n, c) => n + (index.get(c)?.length || 0), 0);
 
   // ---------- panel ----------
+  // Shadow DOM isolates the panel from the site's CSS.
+  const CSS = `#kh-panel{position:fixed;top:60px;right:10px;width:230px;max-height:70vh;z-index:2147483647;background:#1e1e2ecc;color:#eee;font:13px/1.4 sans-serif;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;box-shadow:0 2px 10px #0008}
+#kh-panel *{box-sizing:border-box}
+#kh-head{display:flex;justify-content:space-between;align-items:center;cursor:move;font-weight:bold}
+#kh-head button{background:none;border:0;color:#eee;cursor:pointer;font-size:14px}
+#kh-char{font-size:20px;color:#ffd866}
+#kh-row{display:flex;gap:4px}
+#kh-row input,#kh-row select{flex:1;min-width:0;background:#333;color:#eee;border:1px solid #555;border-radius:4px;padding:2px 4px}
+#kh-list{overflow-y:auto;flex:1;display:flex;flex-direction:column}
+#kh-list div{padding:2px 4px;cursor:pointer;border-radius:3px;display:flex;justify-content:space-between}
+#kh-list div:hover{background:#445}
+#kh-list small{color:#999}
+#kh-panel.kh-min #kh-body{display:none}`;
+  const host = document.createElement('div');
+  host.style.cssText = 'all:initial;position:fixed;top:0;left:0;z-index:2147483647';
+  const shadow = host.attachShadow({ mode: 'open' });
+  const st = document.createElement('style'); st.textContent = CSS; shadow.appendChild(st);
   const p = document.createElement('div');
   p.id = 'kh-panel';
   p.innerHTML = `
@@ -42,7 +59,8 @@
         <input id="kh-filter" placeholder="ends with"></div>
       <div id="kh-list"></div>
     </div>`;
-  document.body.appendChild(p);
+  shadow.appendChild(p);
+  document.documentElement.appendChild(host);
   const $ = (s) => p.querySelector(s);
   $('#kh-min').onclick = () => p.classList.toggle('kh-min');
   let drag = null;

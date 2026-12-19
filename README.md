@@ -25,7 +25,7 @@ The main view is compact: the required letter, mission/shield/lock chips, a sort
 
 ## Modes
 - **English 끝말잇기:** when the required letter is an English letter (e.g. `s`), words come from the built-in common English list (`words-en.txt`, 58k words: ENABLE spelling dictionary words that are also frequent in English subtitle data). Settings > Word lists > "English: add rare words (large)" also loads the old 370k list (`words-en-full.txt`, from dwyl/english-words).
-- **단어 대결 (Korean/English topic battle):** the game gives a topic, not a letter. The helper reads the room's topic/pack name and lists words from your imported lists whose name equals that topic (e.g. file `이온.txt`, `body.txt`). Mode select: Auto (topic when no letter is found and a topic is shown), Chain, Topic. The built-in dictionaries have no topics, so topic lists must be imported by you.
+- **단어 대결 (Korean/English topic battle):** the game gives a topic, not a letter. The helper reads the room's topic/pack name and lists words from your imported lists whose name equals that topic (e.g. file `이온.txt`, `body.txt`). Mode select: Auto (topic when no letter is found and a topic is shown), Chain, Topic. The topic may be shown in parentheses at the letter spot, e.g. `(자연)`; it is read as topic `자연`. A list matches when the names are equal ignoring spaces/parentheses, or the list name equals the text inside the room pack's parentheses (`산(화학)` ~ list `화학`). The built-in dictionaries have no topics, so topic lists must be imported by you.
 
 ## Killer words and shield
 - A killer word (한방 단어) is one that no other word can follow. These rows get a red `KILL` badge.

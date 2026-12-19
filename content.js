@@ -69,8 +69,9 @@
     list.innerHTML = '';
     for (const { w, f } of rows.slice(0, 60)) {
       const d = document.createElement('div');
-      d.innerHTML = `<span></span><small>${f}</small>`;
-      d.firstChild.textContent = w;
+      const s = document.createElement('span'); s.className = 'kh-w'; s.textContent = w;
+      const n = document.createElement('small'); n.textContent = f;
+      d.append(s, n);
       d.title = 'Click: copy + fill input. Right-click: mark used';
       d.onclick = () => { navigator.clipboard?.writeText(w).catch(() => {}); const i = document.querySelector('.game-input input, #Talk'); if (i) { i.value = w; i.focus(); } };
       d.oncontextmenu = (e) => { e.preventDefault(); used.add(w); render(); };

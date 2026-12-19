@@ -49,7 +49,17 @@
   fetch(chrome.runtime.getURL('words.txt')).then(r => r.text()).then(t => { baseWords = t.split('\n'); rebuild(); refresh(true); }).catch(e => note('Load failed: words.txt'));
   fetch(chrome.runtime.getURL('words-en.txt')).then(r => r.text()).then(t => { baseEn = t.split('\n'); rebuild(); refresh(true); }).catch(e => note('Load failed: words-en.txt'));
 
-  const followers = (w) => starts(w[w.length - 1]).reduce((n, c) => n + (index.get(c)?.length || 0), 0);
+  // Locked letters (자물쇠 표시 글자): words containing one of them cannot be played.
+  let locked = new Set(), lockedKey = '';
+  const lockCnt = new Map(); // start letter -> number of playable follow-up words
+  const hasLocked = (w) => locked.size > 0 && [...w].some(ch => locked.has(ch));
+  const cnt = (c) => {
+    const a = index.get(c) || [];
+    if (!locked.size) return a.length;
+    if (!lockCnt.has(c)) lockCnt.set(c, a.filter(w => !hasLocked(w)).length);
+    return lockCnt.get(c);
+  };
+  const followers = (w) => starts(w[w.length - 1]).reduce((n, c) => n + cnt(c), 0);
 
   // ---------- panel ----------
   // Shadow DOM isolates the panel from the site's CSS.
@@ -61,6 +71,7 @@
 #kh-lists{background:#2a2a3c;border-radius:4px;padding:4px;display:flex;flex-direction:column;gap:3px;font-size:12px}
 #kh-lists button,#kh-lists-btn{background:#444;color:#eee;border:0;border-radius:4px;padding:3px;cursor:pointer}
 #kh-shield-row{display:flex;flex-direction:column;font-size:11px;color:#ccc}
+#kh-locks{color:#f99;font-weight:bold}
 #kh-shield-state{color:#ffd866;font-weight:bold}
 .kh-kill{color:#f66;font-size:10px;border:1px solid #f66;border-radius:3px;padding:0 2px;margin-left:4px}
 #kh-addrow{display:flex;gap:3px}
@@ -87,7 +98,7 @@
   const p = document.createElement('div');
   p.id = 'kh-panel';
   p.innerHTML = `
-    <div id="kh-head"><span>Kkutu Helper <small style="font-weight:normal;color:#999">v1.8.1</small> <span id="kh-char"></span></span><span><button id="kh-pick" title="Pick the on-screen letter">Pick</button><button id="kh-min">_</button></span></div>
+    <div id="kh-head"><span>Kkutu Helper <small style="font-weight:normal;color:#999">v1.9.0</small> <span id="kh-char"></span></span><span><button id="kh-pick" title="Pick the on-screen letter">Pick</button><button id="kh-min">_</button></span></div>
     <div id="kh-src"></div>
     <div id="kh-count" style="font-size:11px;color:#999"></div>
     <div id="kh-body" style="display:contents">
@@ -96,7 +107,7 @@
         <select id="kh-sort"><option value="long">긴 순</option><option value="short">짧은 순</option><option value="kill">방어단어 적은 순</option><option value="abc">가나다순</option></select></div>
       <div id="kh-row"><input id="kh-min-len" type="number" min="2" value="2" title="min length">
         <input id="kh-max-len" type="number" min="2" placeholder="max" title="max length"><input id="kh-filter" placeholder="ends with"></div>
-      <div id="kh-shield-row"><label><input type="checkbox" id="kh-shield-hide" checked> Hide killer words when shield</label><label><input type="checkbox" id="kh-shield-force"> Force shield</label><span id="kh-shield-state"></span></div>
+      <div id="kh-shield-row"><label><input type="checkbox" id="kh-shield-hide" checked> Hide killer words when shield</label><label><input type="checkbox" id="kh-shield-force"> Force shield</label><span id="kh-shield-state"></span><span id="kh-locks"></span></div>
       <button id="kh-lists-btn">Word lists</button>
       <div id="kh-lists" style="display:none">
         <label><input type="checkbox" id="kh-base"> Korean dictionary</label>
@@ -190,7 +201,8 @@
     if (!ch && !topic) { list.textContent = 'Waiting for a letter...'; return; }
     const srcs = [...new Set([...ch].flatMap(starts))];
     const minLen = +$('#kh-min-len').value || 2, maxLen = +$('#kh-max-len').value || 0, end = $('#kh-filter').value.trim(), mode = $('#kh-sort').value;
-    let ws = (topic ? (ch ? customAll.filter(w => srcs.includes(w[0])) : customAll) : srcs.flatMap(c => index.get(c) || [])).filter(w => w.length >= minLen && (!maxLen || w.length <= maxLen) && !used.has(w) && !autoUsed.has(w) && (!end || w.endsWith(end)));
+    let ws = (topic ? (ch ? customAll.filter(w => srcs.includes(w[0])) : customAll) : srcs.flatMap(c => index.get(c) || [])).filter(w => w.length >= minLen && (!maxLen || w.length <= maxLen) && !hasLocked(w) && !used.has(w) && !autoUsed.has(w) && (!end || w.endsWith(end)));
+    $('#kh-locks').textContent = locked.size ? 'Locked letters: ' + [...locked].join(' ') : '';
     const shield = shieldOn || $('#kh-shield-force').checked;
     const hideKill = shield && $('#kh-shield-hide').checked;
     $('#kh-shield-state').textContent = shield ? 'Shield ON' + (hideKill ? ': killer words hidden' : '') : '';
@@ -305,6 +317,13 @@
       .filter(d => d.parentElement.querySelector(':scope > span'))
       .map(d => d.textContent.replace(/[^가-힣A-Za-z]/g, '').toLowerCase()).filter(Boolean);
   }
+  // Locked letters: <li><div class='rounded-full ...'><span>구</span><svg class='lucide-lock'>...
+  function detectLocked() {
+    return [...document.querySelectorAll('svg.lucide-lock')]
+      .filter(s => s.parentElement && s.parentElement.classList.contains('rounded-full'))
+      .map(s => (s.parentElement.querySelector(':scope > span') || {}).textContent)
+      .map(t => (t || '').trim().toLowerCase()).filter(t => /^[가-힣a-z]$/.test(t));
+  }
   let packsKey = '';
   // Shield (보호막): the page shows a lucide 'diamond-minus' svg icon while a shield is active
   let shieldOn = false;
@@ -312,6 +331,8 @@
   function tickInner() {
     const sh = !!document.querySelector('svg.lucide-diamond-minus');
     if (sh !== shieldOn) { shieldOn = sh; render(); }
+    const lk = detectLocked();
+    if (lk.join('|') !== lockedKey) { lockedKey = lk.join('|'); locked = new Set(lk); lockCnt.clear(); render(); }
     const us = detectUsed();
     if (us.join('|') !== usedKey) {
       if (usedKey && !us.length) used.clear(); // history emptied: a new round

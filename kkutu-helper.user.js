@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kkutu Word Helper
 // @namespace    https://github.com/4330cfHelioChrome/kkutu-helper
-// @version      1.12.3
+// @version      1.13.0
 // @description  Reads the current chain letter on Kkutu and lists usable words.
 // @match        https://kkutu.io/*
 // @match        https://kkutu.kr/*
@@ -37,13 +37,18 @@
   const index = new Map(); // first syllable -> words[]
   // Per-site settings: base dictionary on/off + imported word lists (e.g. kkutu.kr special 낱말집)
   const CFG_KEY = 'kh-lists:' + location.hostname;
-  let cfg = { base: true, en: true, auto: true, lists: [], banned: [] };
+  let cfg = { base: true, en: true, enFull: false, auto: true, lists: [], banned: [] };
   let customAll = []; // words of active imported lists (used by topic mode)
   let packs = []; // pack (낱말집) names shown by the room, read from the page
   const isActive = (l) => l.always || l.enabled && (!cfg.auto || !packs.length || packs.includes(l.name));
   try { cfg = Object.assign(cfg, JSON.parse(localStorage.getItem(CFG_KEY) || '{}')); } catch (e) {}
   const saveCfg = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); return true; } catch (e) { return false; } };
-  let baseWords = [], baseEn = [], total = 0;
+  let baseWords = [], baseEn = [], baseEnFull = [], total = 0, fullRequested = false;
+  // Rare English words (the old 370k list) are loaded only when the user enables them.
+  function ensureFull() {
+    if (fullRequested) return; fullRequested = true;
+    loadList('words_en_full', 'words-en-full.txt', (a) => { baseEnFull = a; });
+  }
   function rebuild() {
     index.clear();
     const banned = new Set(cfg.banned);
@@ -51,6 +56,7 @@
     const add = (w) => { if (!w) return; if (/^[A-Z]/.test(w)) w = w.toLowerCase(); if (seen.has(w) || !/^[가-힣a-z]/.test(w)) return; seen.add(w); const k = w[0]; (index.get(k) || index.set(k, []).get(k)).push(w); return w; };
     if (cfg.base) baseWords.forEach(add);
     if (cfg.en) baseEn.forEach(add);
+    if (cfg.enFull) { ensureFull(); baseEnFull.forEach(add); }
     customAll = [];
     const cset = new Set();
     cfg.lists.forEach(l => isActive(l) && l.words.forEach(w => {
@@ -81,7 +87,7 @@
     });
   };
   loadList('words', 'words.txt', (a) => { baseWords = a; });
-  loadList('words_en', 'words-en.txt', (a) => { baseEn = a; });
+  loadList('words_en2', 'words-en.txt', (a) => { baseEn = a; });
 
   // Locked letters (자물쇠 표시 글자): words containing one of them cannot be played.
   let locked = new Set(), lockedKey = '';
@@ -176,7 +182,7 @@
   p.id = 'kh-panel';
   p.innerHTML = `
     <div id="kh-head">
-      <div id="kh-title"><span id="kh-char"></span><div><b>Kkutu Helper</b><small>v1.12.3</small></div></div>
+      <div id="kh-title"><span id="kh-char"></span><div><b>Kkutu Helper</b><small>v1.13.0</small></div></div>
       <div id="kh-actions"><button id="kh-gear" title="Settings">&#9881;</button><button id="kh-min" title="Minimize">&#8211;</button></div>
     </div>
     <div id="kh-toast"></div>
@@ -202,7 +208,8 @@
       <h4>Word lists</h4>
       <div id="kh-lists">
         <label class="kh-line"><span>Korean dictionary</span><input type="checkbox" id="kh-base"></label>
-        <label class="kh-line"><span>English dictionary</span><input type="checkbox" id="kh-en"></label>
+        <label class="kh-line"><span>English dictionary (common)</span><input type="checkbox" id="kh-en"></label>
+        <label class="kh-line"><span>English: add rare words (large)</span><input type="checkbox" id="kh-enfull"></label>
         <label class="kh-line"><span>Auto: lists named like room packs</span><input type="checkbox" id="kh-auto"></label>
         <div id="kh-packs"></div>
         <div id="kh-custom"></div>
@@ -228,6 +235,7 @@
   function renderLists() {
     $('#kh-base').checked = cfg.base;
     $('#kh-en').checked = cfg.en;
+    $('#kh-enfull').checked = cfg.enFull;
     $('#kh-auto').checked = cfg.auto;
     $('#kh-bans').textContent = cfg.banned.length ? 'Banned words: ' + cfg.banned.length + ' (click to clear)' : '';
     $('#kh-packs').textContent = packs.length ? 'Room packs: ' + packs.join(', ') : 'Room packs: none detected';
@@ -257,6 +265,7 @@
   tap($('#kh-add-btn'), addWord);
   $('#kh-add').addEventListener('keydown', (e) => { if (e.key === 'Enter') addWord(); e.stopPropagation(); });
   $('#kh-auto').onchange = () => { cfg.auto = $('#kh-auto').checked; saveCfg(); rebuild(); render(); };
+  $('#kh-enfull').onchange = () => { cfg.enFull = $('#kh-enfull').checked; saveCfg(); rebuild(); render(); };
   $('#kh-en').onchange = () => { cfg.en = $('#kh-en').checked; saveCfg(); rebuild(); render(); };
   $('#kh-base').onchange = () => { cfg.base = $('#kh-base').checked; saveCfg(); rebuild(); render(); };
   tap($('#kh-import'), () => $('#kh-file').click());

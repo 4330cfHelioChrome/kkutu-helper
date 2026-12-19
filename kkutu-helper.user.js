@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kkutu Word Helper
 // @namespace    https://github.com/4330cfHelioChrome/kkutu-helper
-// @version      1.4.0
+// @version      1.4.1
 // @description  Reads the current chain letter on Kkutu and lists usable words.
 // @match        https://kkutu.io/*
 // @match        https://kkutu.kr/*
@@ -162,10 +162,10 @@
     const list = $('#kh-list');
     if (!ready) { list.textContent = 'Loading words...'; return; }
     const ch = $('#kh-in').value.trim() || cur;
-    $('#kh-char').textContent = ch;
+    $('#kh-char').textContent = ch.length > 1 ? ch[0] + '(' + ch.slice(1) + ')' : ch;
     if (!ch) { list.textContent = 'Waiting for a letter...'; return; }
     const minLen = +$('#kh-min-len').value || 2, end = $('#kh-filter').value.trim(), mode = $('#kh-sort').value;
-    let ws = starts(ch).flatMap(c => index.get(c) || []).filter(w => w.length >= minLen && !used.has(w) && (!end || w.endsWith(end)));
+    let ws = [...new Set([...ch].flatMap(starts))].flatMap(c => index.get(c) || []).filter(w => w.length >= minLen && !used.has(w) && (!end || w.endsWith(end)));
     const rows = ws.map(w => ({ w, f: followers(w) }));
     if (mode === 'abc') rows.sort((a, b) => a.w.localeCompare(b.w, 'ko'));
     else if (mode === 'kill') rows.sort((a, b) => a.f - b.f || b.w.length - a.w.length);
@@ -238,14 +238,18 @@
     };
     ['pointerdown', 'mousedown', 'touchstart', 'pointerup', 'mouseup', 'click'].forEach(t => ov.addEventListener(t, onPick));
   });
+  // "니 (이)" -> "니이": first syllable plus the optional alternative in parentheses
+  function letters(text) {
+    const m = (text || '').match(/([가-힣])\s*(?:\(\s*([가-힣])\s*\))?/);
+    return m ? m[1] + (m[2] || '') : '';
+  }
   function readChar() {
     let el = null;
     if (selector) { try { el = document.querySelector(selector); } catch (e) {} }
     if (!el && !selector) el = document.querySelector('#GameBox .jjo-display, .jjo-display');
     // kkutu.kr: the required letter is a lone syllable in <div class="mx-auto">
-    if (!el && !selector) el = [...document.querySelectorAll('div.mx-auto')].find(d => /^[가-힣]$/.test(d.textContent.trim()) && d.getClientRects().length);
-    const m = el && el.textContent.match(HANGUL);
-    return m ? m[0] : '';
+    if (!el && !selector) el = [...document.querySelectorAll('div.mx-auto')].find(d => /^\s*[가-힣]\s*(\(\s*[가-힣]\s*\))?\s*$/.test(d.textContent) && d.getClientRects().length);
+    return letters(el && el.textContent);
   }
   // Room packs: <li><div class="truncate"><i style="mask-image:..."></i>NAME</div></li>
   function detectPacks() {

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kkutu Word Helper
 // @namespace    https://github.com/4330cfHelioChrome/kkutu-helper
-// @version      1.12.0
+// @version      1.12.1
 // @description  Reads the current chain letter on Kkutu and lists usable words.
 // @match        https://kkutu.io/*
 // @match        https://kkutu.kr/*
@@ -16,6 +16,8 @@
   const HANGUL = /[가-힣]/;
   const CHO = ['ㄱ','ㄲ','ㄴ','ㄷ','ㄸ','ㄹ','ㅁ','ㅂ','ㅃ','ㅅ','ㅆ','ㅇ','ㅈ','ㅉ','ㅊ','ㅋ','ㅌ','ㅍ','ㅎ'];
   const JUNG_I = ['ㅑ','ㅕ','ㅖ','ㅛ','ㅠ','ㅣ'].map(c => 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ'.indexOf(c));
+  // ㄴ is only changed before ㅕ ㅛ ㅠ ㅣ (녀 뇨 뉴 니); 냐 is NOT changed. ㄹ: 랴 려 례 료 류 리 -> ㅇ, 라 래 로 뢰 루 르 -> ㄴ
+  const JUNG_NI = ['ㅕ','ㅛ','ㅠ','ㅣ'].map(c => 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ'.indexOf(c));
   const JUNG_N = ['ㅏ','ㅐ','ㅗ','ㅚ','ㅜ','ㅡ'].map(c => 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ'.indexOf(c));
 
   // Korean initial-sound rule: 녀/려 -> 여, 라 -> 나, ...
@@ -25,7 +27,7 @@
     const cho = Math.floor(code / 588), jung = Math.floor((code % 588) / 28), jong = code % 28;
     const make = (c) => String.fromCharCode(0xAC00 + c * 588 + jung * 28 + jong);
     const name = CHO[cho];
-    if (name === 'ㄴ' && JUNG_I.includes(jung)) return make(11);
+    if (name === 'ㄴ' && JUNG_NI.includes(jung)) return make(11);
     if (name === 'ㄹ' && JUNG_I.includes(jung)) return make(11);
     if (name === 'ㄹ' && JUNG_N.includes(jung)) return make(2);
     return null;
@@ -168,7 +170,7 @@
   p.id = 'kh-panel';
   p.innerHTML = `
     <div id="kh-head">
-      <div id="kh-title"><span id="kh-char"></span><div><b>Kkutu Helper</b><small>v1.12.0</small></div></div>
+      <div id="kh-title"><span id="kh-char"></span><div><b>Kkutu Helper</b><small>v1.12.1</small></div></div>
       <div id="kh-actions"><button id="kh-gear" title="Settings">&#9881;</button><button id="kh-min" title="Minimize">&#8211;</button></div>
     </div>
     <div id="kh-toast"></div>

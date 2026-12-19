@@ -24,7 +24,7 @@ The main view is compact: the required letter, mission/shield/lock chips, a sort
 - Click a word: copy + fill the game input. Right-click: mark as used.
 
 ## Modes
-- **English 끝말잇기:** when the required letter is an English letter (e.g. `s`), words come from the built-in English dictionary (`words-en.txt`, 370k words, from dwyl/english-words). Tick/untick "English dictionary" in Word lists.
+- **English 끝말잇기:** when the required letter is an English letter (e.g. `s`), words come from the built-in common English list (`words-en.txt`, 58k words: ENABLE spelling dictionary words that are also frequent in English subtitle data). Settings > Word lists > "English: add rare words (large)" also loads the old 370k list (`words-en-full.txt`, from dwyl/english-words).
 - **단어 대결 (Korean/English topic battle):** the game gives a topic, not a letter. The helper reads the room's topic/pack name and lists words from your imported lists whose name equals that topic (e.g. file `이온.txt`, `body.txt`). Mode select: Auto (topic when no letter is found and a topic is shown), Chain, Topic. The built-in dictionaries have no topics, so topic lists must be imported by you.
 
 ## Killer words and shield
@@ -45,7 +45,8 @@ Click **Word lists** in the panel. Settings are stored per site (kkutu.io and kk
 ## Files
 - `manifest.json` - extension config, target sites.
 - `content.js` - screen reading, word index, panel (Shadow DOM, CSS embedded).
-- `words-en.txt` - 370k English words (a-z, 2-20 letters).
+- `words-en.txt` - 58k common English words (a-z, 2+ letters).
+- `words-en-full.txt` - 370k English words incl. rare ones (optional).
 - `words.txt` - 363k Korean words (2+ syllables, Hangul only) from acidsound/korean_wordlist.
 
 ## Notes

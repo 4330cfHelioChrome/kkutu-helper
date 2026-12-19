@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kkutu Word Helper
 // @namespace    https://github.com/4330cfHelioChrome/kkutu-helper
-// @version      1.12.2
+// @version      1.12.3
 // @description  Reads the current chain letter on Kkutu and lists usable words.
 // @match        https://kkutu.io/*
 // @match        https://kkutu.kr/*
@@ -176,7 +176,7 @@
   p.id = 'kh-panel';
   p.innerHTML = `
     <div id="kh-head">
-      <div id="kh-title"><span id="kh-char"></span><div><b>Kkutu Helper</b><small>v1.12.2</small></div></div>
+      <div id="kh-title"><span id="kh-char"></span><div><b>Kkutu Helper</b><small>v1.12.3</small></div></div>
       <div id="kh-actions"><button id="kh-gear" title="Settings">&#9881;</button><button id="kh-min" title="Minimize">&#8211;</button></div>
     </div>
     <div id="kh-toast"></div>
@@ -447,6 +447,7 @@
   function missionPred(m) {
     const t = m.text, key = m.key;
     let r;
+    if (/같은\s*글자/.test(t) && /연속/.test(t)) return (w) => /(.)\1/.test(w); // same letter twice in a row
     if (/같은\s*글자/.test(t) && /끝/.test(t)) return (w) => { const l = w[w.length - 1]; return l === w[0] || [...reqLetters].includes(l); }; // ends with the letter it started with
     if ((r = t.match(/(\d+)\s*글자\s*이상/))) return (w) => w.length >= +r[1];
     if ((r = t.match(/(\d+)\s*글자\s*이하/))) return (w) => w.length <= +r[1];

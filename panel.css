@@ -10,3 +10,5 @@
 #kh-list div:hover{background:#445}
 #kh-list small{color:#999}
 #kh-panel.kh-min #kh-body{display:none}
+#kh-panel #kh-list .kh-w{color:#fff!important;font:13px/1.4 sans-serif!important;display:inline!important;visibility:visible!important;opacity:1!important;text-indent:0!important;background:none!important}
+#kh-panel #kh-list small{font:11px sans-serif!important;color:#999!important;display:inline!important}

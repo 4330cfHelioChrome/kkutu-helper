@@ -71,6 +71,10 @@
 #kh-lists{background:#2a2a3c;border-radius:4px;padding:4px;display:flex;flex-direction:column;gap:3px;font-size:12px}
 #kh-lists button,#kh-lists-btn{background:#444;color:#eee;border:0;border-radius:4px;padding:3px;cursor:pointer}
 #kh-shield-row{display:flex;flex-direction:column;font-size:11px;color:#ccc}
+#kh-mission-row{display:flex;flex-direction:column;font-size:11px;color:#ccc}
+#kh-missions{color:#9cf}
+#kh-missions .kh-off{color:#777;text-decoration:line-through}
+.kh-bonus{color:#6af;font-size:10px;border:1px solid #6af;border-radius:3px;padding:0 2px;margin-left:4px}
 #kh-locks{color:#f99;font-weight:bold}
 #kh-shield-state{color:#ffd866;font-weight:bold}
 .kh-kill{color:#f66;font-size:10px;border:1px solid #f66;border-radius:3px;padding:0 2px;margin-left:4px}
@@ -98,7 +102,7 @@
   const p = document.createElement('div');
   p.id = 'kh-panel';
   p.innerHTML = `
-    <div id="kh-head"><span>Kkutu Helper <small style="font-weight:normal;color:#999">v1.9.0</small> <span id="kh-char"></span></span><span><button id="kh-pick" title="Pick the on-screen letter">Pick</button><button id="kh-min">_</button></span></div>
+    <div id="kh-head"><span>Kkutu Helper <small style="font-weight:normal;color:#999">v1.10.0</small> <span id="kh-char"></span></span><span><button id="kh-pick" title="Pick the on-screen letter">Pick</button><button id="kh-min">_</button></span></div>
     <div id="kh-src"></div>
     <div id="kh-count" style="font-size:11px;color:#999"></div>
     <div id="kh-body" style="display:contents">
@@ -107,6 +111,7 @@
         <select id="kh-sort"><option value="long">긴 순</option><option value="short">짧은 순</option><option value="kill">방어단어 적은 순</option><option value="abc">가나다순</option></select></div>
       <div id="kh-row"><input id="kh-min-len" type="number" min="2" value="2" title="min length">
         <input id="kh-max-len" type="number" min="2" placeholder="max" title="max length"><input id="kh-filter" placeholder="ends with"></div>
+      <div id="kh-mission-row"><label><input type="checkbox" id="kh-mprio" checked> Prioritize mission words</label><div id="kh-missions"></div></div>
       <div id="kh-shield-row"><label><input type="checkbox" id="kh-shield-hide" checked> Hide killer words when shield</label><label><input type="checkbox" id="kh-shield-force"> Force shield</label><span id="kh-shield-state"></span><span id="kh-locks"></span></div>
       <button id="kh-lists-btn">Word lists</button>
       <div id="kh-lists" style="display:none">
@@ -203,21 +208,32 @@
     const minLen = +$('#kh-min-len').value || 2, maxLen = +$('#kh-max-len').value || 0, end = $('#kh-filter').value.trim(), mode = $('#kh-sort').value;
     let ws = (topic ? (ch ? customAll.filter(w => srcs.includes(w[0])) : customAll) : srcs.flatMap(c => index.get(c) || [])).filter(w => w.length >= minLen && (!maxLen || w.length <= maxLen) && !hasLocked(w) && !used.has(w) && !autoUsed.has(w) && (!end || w.endsWith(end)));
     $('#kh-locks').textContent = locked.size ? 'Locked letters: ' + [...locked].join(' ') : '';
+    const box = $('#kh-missions'); box.innerHTML = '';
+    for (const m of missions) {
+      const sp = document.createElement('div');
+      sp.textContent = m.text + ' +' + m.bonus + (m.pred ? '' : ' (unsupported)');
+      if (m.dim || !m.pred) sp.className = 'kh-off';
+      box.appendChild(sp);
+    }
+    const mprio = $('#kh-mprio').checked && missions.some(m => !m.dim && m.pred);
     const shield = shieldOn || $('#kh-shield-force').checked;
     const hideKill = shield && $('#kh-shield-hide').checked;
     $('#kh-shield-state').textContent = shield ? 'Shield ON' + (hideKill ? ': killer words hidden' : '') : '';
     let rows = ws.map(w => ({ w, f: followers(w) }));
+    if (mprio) rows.forEach(r => { r.hits = missionHits(r.w); r.b = r.hits.reduce((n, m) => n + m.bonus, 0); });
     if (hideKill) rows = rows.filter(r => r.f > 0); // killer word = opponent has no word to continue
     if (mode === 'abc') rows.sort((a, b) => a.w.localeCompare(b.w, 'ko'));
     else if (mode === 'kill') rows.sort((a, b) => a.f - b.f || b.w.length - a.w.length);
     else if (mode === 'long') rows.sort((a, b) => b.w.length - a.w.length || a.f - b.f);
     else rows.sort((a, b) => a.w.length - b.w.length || a.f - b.f);
+    if (mprio) rows.sort((a, b) => b.b - a.b); // stable: keeps the chosen sort inside each bonus level
     list.innerHTML = '';
-    for (const { w, f } of rows.slice(0, 60)) {
+    for (const { w, f, b, hits } of rows.slice(0, 60)) {
       const d = document.createElement('div');
       const s = document.createElement('span'); s.className = 'kh-w'; s.textContent = w;
       if (f === 0) { const k = document.createElement('b'); k.className = 'kh-kill'; k.textContent = 'KILL'; k.title = 'Killer word: no word can follow it'; s.appendChild(k); }
       const n = document.createElement('small'); n.textContent = f;
+      if (b) { const bb = document.createElement('b'); bb.className = 'kh-bonus'; bb.textContent = '+' + b; bb.title = hits.map(m => m.text).join(', '); s.appendChild(bb); }
       const x = document.createElement('span'); x.className = 'kh-x'; x.textContent = '\u2715'; x.title = 'Game rejected this word: ban it';
       tap(x, () => { cfg.banned.push(w); saveCfg(); rebuild(); renderLists(); render(); });
       d.append(s, n, x);
@@ -229,7 +245,7 @@
     if (!rows.length) list.textContent = topic ? 'No topic words. Import lists named like the room topic (e.g. 속담.txt).' : 'No words.';
   }
   function refresh(force) { render(); }
-  for (const id of ['#kh-shield-hide', '#kh-shield-force', '#kh-mode', '#kh-in', '#kh-sort', '#kh-min-len', '#kh-max-len', '#kh-filter']) $(id).addEventListener('input', render);
+  for (const id of ['#kh-mprio', '#kh-shield-hide', '#kh-shield-force', '#kh-mode', '#kh-in', '#kh-sort', '#kh-min-len', '#kh-max-len', '#kh-filter']) $(id).addEventListener('input', render);
 
   // ---------- screen reading ----------
   // Kkutu shows the required letter in .jjo-display (e.g. "가" or "가(나)").
@@ -317,6 +333,50 @@
       .filter(d => d.parentElement.querySelector(':scope > span'))
       .map(d => d.textContent.replace(/[^가-힣A-Za-z]/g, '').toLowerCase()).filter(Boolean);
   }
+  // Missions (추가 점수): <ol><li><div><label><b>ㄷ</b> 쓰기</label></div><div><b>+3</b></div></li>...
+  // Supported: "X 쓰기" (jamo / syllable / letter / 쌍자음), "N글자 이상|이하|낱말".
+  // Jamo are matched exactly as written (initial, vowel or final consonant), without splitting compound vowels/finals.
+  const JUNG = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ';
+  const JONG = ['', 'ㄱ', 'ㄲ', 'ㄳ', 'ㄴ', 'ㄵ', 'ㄶ', 'ㄷ', 'ㄹ', 'ㄺ', 'ㄻ', 'ㄼ', 'ㄽ', 'ㄾ', 'ㄿ', 'ㅀ', 'ㅁ', 'ㅂ', 'ㅄ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+  const jamoSet = (w) => {
+    const s = new Set();
+    for (const ch of w) {
+      const code = ch.charCodeAt(0) - 0xAC00;
+      if (code < 0 || code > 11171) continue;
+      s.add(CHO[Math.floor(code / 588)]); s.add(JUNG[Math.floor((code % 588) / 28)]);
+      const j = JONG[code % 28]; if (j) s.add(j);
+    }
+    return s;
+  };
+  const DOUBLE = ['ㄲ', 'ㄸ', 'ㅃ', 'ㅆ', 'ㅉ'];
+  function missionPred(m) {
+    const t = m.text, key = m.key;
+    let r;
+    if ((r = t.match(/(\d+)\s*글자\s*이상/))) return (w) => w.length >= +r[1];
+    if ((r = t.match(/(\d+)\s*글자\s*이하/))) return (w) => w.length <= +r[1];
+    if ((r = t.match(/(\d+)\s*글자/))) return (w) => w.length === +r[1];
+    if (/쓰기/.test(t)) {
+      const k = (key || t.replace(/\s*쓰기.*/, '')).trim();
+      if (k === '쌍자음') return (w) => { const s = jamoSet(w); return DOUBLE.some(d => s.has(d)); };
+      if (/^[ㄱ-ㅎㅏ-ㅣ]$/.test(k)) return (w) => jamoSet(w).has(k);
+      if (/^[가-힣A-Za-z]$/.test(k)) { const kk = k.toLowerCase(); return (w) => w.includes(kk); }
+    }
+    return null;
+  }
+  let missions = [], missionKey = '';
+  function detectMissions() {
+    const out = [];
+    document.querySelectorAll('ol > li').forEach(li => {
+      const lab = li.querySelector(':scope > div > label'), bon = li.querySelector(':scope > div > b');
+      if (!lab || !bon || !/^\+\d+$/.test(bon.textContent.trim())) return;
+      const m = { text: lab.textContent.trim().replace(/\s+/g, ' '), key: ((lab.querySelector('b') || {}).textContent || '').trim(), bonus: +bon.textContent.trim().slice(1), dim: li.classList.contains('opacity-50') };
+      m.pred = missionPred(m);
+      out.push(m);
+    });
+    return out;
+  }
+  const missionHits = (w) => missions.filter(m => !m.dim && m.pred && m.pred(w));
+
   // Locked letters: <li><div class='rounded-full ...'><span>구</span><svg class='lucide-lock'>...
   function detectLocked() {
     return [...document.querySelectorAll('svg.lucide-lock')]
@@ -331,6 +391,9 @@
   function tickInner() {
     const sh = !!document.querySelector('svg.lucide-diamond-minus');
     if (sh !== shieldOn) { shieldOn = sh; render(); }
+    const ms = detectMissions();
+    const mk = ms.map(m => m.text + m.bonus + m.dim).join('|');
+    if (mk !== missionKey) { missionKey = mk; missions = ms; render(); }
     const lk = detectLocked();
     if (lk.join('|') !== lockedKey) { lockedKey = lk.join('|'); locked = new Set(lk); lockCnt.clear(); render(); }
     const us = detectUsed();

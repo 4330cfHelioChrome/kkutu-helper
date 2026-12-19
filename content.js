@@ -32,9 +32,11 @@
 
   // ---------- panel ----------
   // Shadow DOM isolates the panel from the site's CSS.
-  const CSS = `#kh-panel{position:fixed;top:60px;right:10px;width:230px;max-height:70vh;z-index:2147483647;background:#1e1e2ecc;color:#eee;font:13px/1.4 sans-serif;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;box-shadow:0 2px 10px #0008}
+  const PANEL_CSS = `#kh-panel{position:fixed;top:60px;right:10px;width:230px;max-height:70vh;z-index:2147483647;background:#1e1e2ecc;color:#eee;font:13px/1.4 sans-serif;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;box-shadow:0 2px 10px #0008}
 #kh-panel *{box-sizing:border-box}
 #kh-head{display:flex;justify-content:space-between;align-items:center;cursor:move;font-weight:bold}
+#kh-src{font-size:11px;color:#999;word-break:break-all}
+#kh-panel.kh-picking{outline:2px solid #ffd866}
 #kh-head button{background:none;border:0;color:#eee;cursor:pointer;font-size:14px}
 #kh-char{font-size:20px;color:#ffd866}
 #kh-row{display:flex;gap:4px}
@@ -47,11 +49,12 @@
   const host = document.createElement('div');
   host.style.cssText = 'all:initial;position:fixed;top:0;left:0;z-index:2147483647';
   const shadow = host.attachShadow({ mode: 'open' });
-  const st = document.createElement('style'); st.textContent = CSS; shadow.appendChild(st);
+  const st = document.createElement('style'); st.textContent = PANEL_CSS; shadow.appendChild(st);
   const p = document.createElement('div');
   p.id = 'kh-panel';
   p.innerHTML = `
-    <div id="kh-head"><span>Kkutu Helper <span id="kh-char"></span></span><button id="kh-min">_</button></div>
+    <div id="kh-head"><span>Kkutu Helper <span id="kh-char"></span></span><span><button id="kh-pick" title="Pick the on-screen letter">Pick</button><button id="kh-min">_</button></span></div>
+    <div id="kh-src"></div>
     <div id="kh-body" style="display:contents">
       <div id="kh-row"><input id="kh-in" maxlength="1" placeholder="letter (manual)">
         <select id="kh-sort"><option value="long">긴 순</option><option value="short">짧은 순</option><option value="kill">방어단어 적은 순</option><option value="abc">가나다순</option></select></div>
@@ -102,8 +105,44 @@
 
   // ---------- screen reading ----------
   // Kkutu shows the required letter in .jjo-display (e.g. "가" or "가(나)").
+  const SEL_KEY = 'kh-selector';
+  const store = { get: () => { try { return localStorage.getItem(SEL_KEY) || ''; } catch (e) { return ''; } }, set: (v) => { try { localStorage.setItem(SEL_KEY, v); } catch (e) {} } };
+  let selector = store.get();
+  const cssPath = (el) => {
+    const parts = [];
+    while (el && el.nodeType === 1 && el !== document.body) {
+      let s = el.tagName.toLowerCase();
+      if (el.id) { parts.unshift(s + '#' + CSS.escape(el.id)); break; }
+      const cls = [...el.classList].slice(0, 2).map(c => '.' + CSS.escape(c)).join('');
+      const idx = [...el.parentElement.children].indexOf(el) + 1;
+      parts.unshift(s + cls + ':nth-child(' + idx + ')');
+      el = el.parentElement;
+    }
+    return parts.join(' > ');
+  };
+  function setSrc() { $('#kh-src').textContent = selector ? 'src: ' + selector : 'src: auto (.jjo-display) - click Pick, then click the required letter on screen'; }
+  setSrc();
+  $('#kh-pick').onclick = (e) => {
+    e.stopPropagation();
+    p.classList.add('kh-picking');
+    const onClick = (ev) => {
+      if (ev.composedPath().includes(host)) return;
+      ev.preventDefault(); ev.stopPropagation();
+      document.removeEventListener('click', onClick, true);
+      p.classList.remove('kh-picking');
+      let el = ev.target;
+      // climb to the smallest element that still holds a Hangul letter
+      while (el.parentElement && !HANGUL.test(el.textContent) && el !== document.body) el = el.parentElement;
+      selector = cssPath(el);
+      store.set(selector);
+      setSrc(); cur = ''; tick();
+    };
+    document.addEventListener('click', onClick, true);
+  };
   function readChar() {
-    const el = document.querySelector('#GameBox .jjo-display, .jjo-display');
+    let el = null;
+    if (selector) { try { el = document.querySelector(selector); } catch (e) {} }
+    if (!el && !selector) el = document.querySelector('#GameBox .jjo-display, .jjo-display');
     const m = el && el.textContent.match(HANGUL);
     return m ? m[0] : '';
   }

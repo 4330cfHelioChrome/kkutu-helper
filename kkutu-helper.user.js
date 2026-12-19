@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kkutu Word Helper
 // @namespace    https://github.com/4330cfHelioChrome/kkutu-helper
-// @version      1.13.1
+// @version      1.14.1
 // @description  Reads the current chain letter on Kkutu and lists usable words.
 // @match        https://kkutu.io/*
 // @match        https://kkutu.kr/*
@@ -37,7 +37,7 @@
   const index = new Map(); // first syllable -> words[]
   // Per-site settings: base dictionary on/off + imported word lists (e.g. kkutu.kr special 낱말집)
   const CFG_KEY = 'kh-lists:' + location.hostname;
-  let cfg = { base: true, en: true, enFull: false, auto: true, lists: [], banned: [] };
+  let cfg = { base: true, en: true, enFull: false, topics: true, tlang: 'auto', auto: true, lists: [], banned: [] };
   let customAll = []; // words of active imported lists (used by topic mode)
   let packs = []; // pack (낱말집) names shown by the room, read from the page
   // A list matches a room pack/topic when their names are equal (ignoring spaces and parentheses),
@@ -53,6 +53,13 @@
     if (fullRequested) return; fullRequested = true;
     loadList('words_en_full', 'words-en-full.txt', (a) => { baseEnFull = a; });
   }
+  // Built-in topic word lists (topics.json): used in topic mode when the room topic matches a list name/alias.
+  let builtinTopics = [];
+  const builtinMatch = (t) => packs.some(p => {
+    const ks = [...nameKeys(p)];
+    return t.aliases.concat(t.name).some(a => { const n = a.replace(/[()\s]/g, ''); return ks.some(k => k === n || (n.length >= 2 && k.includes(n))); });
+  });
+  const matchedBuiltin = () => (cfg.topics && packs.length ? builtinTopics.filter(builtinMatch) : []);
   function rebuild() {
     index.clear();
     const banned = new Set(cfg.banned);
@@ -63,6 +70,7 @@
     if (cfg.enFull) { ensureFull(); baseEnFull.forEach(add); }
     customAll = [];
     const cset = new Set();
+    for (const t of matchedBuiltin()) for (const w of t.ko.concat(t.en)) if (!banned.has(w) && !cset.has(w)) { cset.add(w); customAll.push(w); }
     cfg.lists.forEach(l => isActive(l) && l.words.forEach(w => {
       add(w);
       if (/^[A-Z]/.test(w)) w = w.toLowerCase();
@@ -90,6 +98,19 @@
       ontimeout: () => note('Download timed out: ' + file),
     });
   };
+  const loadTopics = () => {
+    const apply = (t) => { try { builtinTopics = JSON.parse(t).topics; } catch (e) { note('Bad topics.json'); return; } rebuild(); renderLists(); refresh(true); };
+    const key = 'topics_1.14.1'; // bump with the version so updated topic lists are re-downloaded
+    let cached = ''; try { cached = GM_getValue(key, ''); } catch (e) {}
+    if (cached && cached.length > 1000) { setTimeout(() => apply(cached), 0); return; }
+    GM_xmlhttpRequest({
+      method: 'GET', url: 'https://raw.githubusercontent.com/4330cfHelioChrome/kkutu-helper/main/topics.json', timeout: 60000,
+      onload: (r) => { if (r.status === 200 && r.responseText.length > 1000) { try { GM_setValue(key, r.responseText); } catch (e) {} apply(r.responseText); } else note('Download failed: topics.json (HTTP ' + r.status + ')'); },
+      onerror: () => note('Download failed: topics.json'),
+      ontimeout: () => note('Download timed out: topics.json'),
+    });
+  };
+  loadTopics();
   loadList('words', 'words.txt', (a) => { baseWords = a; });
   loadList('words_en2', 'words-en.txt', (a) => { baseEn = a; });
 
@@ -168,9 +189,9 @@
 #kh-panel input[type=checkbox]{width:16px;height:16px;accent-color:#ffd866;cursor:pointer}
 #kh-settings button,#kh-lists button{height:30px;padding:0 10px;border:0;border-radius:8px;background:#2f3544;color:#e8eaf0}
 #kh-settings button:hover{background:#3b4254}
-#kh-src,#kh-count,#kh-packs,#kh-bans{font-size:11px;color:#7d8394;word-break:break-all}
+#kh-src,#kh-count,#kh-packs,#kh-bmatch,#kh-bans{font-size:11px;color:#7d8394;word-break:break-all}
 #kh-bans{color:#ff9aa5;cursor:pointer}
-#kh-packs{color:#8cc4ff}
+#kh-packs,#kh-bmatch{color:#8cc4ff}
 #kh-lists{display:flex;flex-direction:column;gap:6px}
 #kh-addrow{display:flex;gap:6px}
 #kh-addrow button{width:34px;padding:0}
@@ -186,7 +207,7 @@
   p.id = 'kh-panel';
   p.innerHTML = `
     <div id="kh-head">
-      <div id="kh-title"><span id="kh-char"></span><div><b>Kkutu Helper</b><small>v1.13.1</small></div></div>
+      <div id="kh-title"><span id="kh-char"></span><div><b>Kkutu Helper</b><small>v1.14.1</small></div></div>
       <div id="kh-actions"><button id="kh-gear" title="Settings">&#9881;</button><button id="kh-min" title="Minimize">&#8211;</button></div>
     </div>
     <div id="kh-toast"></div>
@@ -200,7 +221,8 @@
     <div id="kh-settings">
       <h4>Search</h4>
       <label class="kh-line"><span>Mode</span><select id="kh-mode" title="Chain: word chain (끝말잇기). Topic: 단어 대결, list words of the room topic."><option value="auto">Auto</option><option value="chain">Chain</option><option value="topic">Topic</option></select></label>
-      <div class="kh-line"><span>Length (min, max)</span><span class="kh-pair"><input id="kh-min-len" type="number" min="2" value="2" title="min length"><input id="kh-max-len" type="number" min="2" placeholder="max" title="max length"></span></div>
+      <div class="kh-line"><span>Length (min, max)</span><span class="kh-pair"><input id="kh-min-len" type="number" min="1" placeholder="2" title="min length (default 2, topic mode 1)"><input id="kh-max-len" type="number" min="2" placeholder="max" title="max length"></span></div>
+      <label class="kh-line"><span>Topic words</span><select id="kh-tlang"><option value="auto">Auto (from used words)</option><option value="both">Both</option><option value="ko">Korean</option><option value="en">English</option></select></label>
       <label class="kh-line"><span>Ends with</span><input id="kh-filter" placeholder="letter(s)"></label>
       <h4>Rules</h4>
       <label class="kh-line"><span>Hide ~하다 words</span><input type="checkbox" id="kh-hada" checked></label>
@@ -211,6 +233,8 @@
       <div id="kh-src"></div>
       <h4>Word lists</h4>
       <div id="kh-lists">
+        <label class="kh-line"><span>Built-in topic lists</span><input type="checkbox" id="kh-btopics"></label>
+        <div id="kh-bmatch"></div>
         <label class="kh-line"><span>Korean dictionary</span><input type="checkbox" id="kh-base"></label>
         <label class="kh-line"><span>English dictionary (common)</span><input type="checkbox" id="kh-en"></label>
         <label class="kh-line"><span>English: add rare words (large)</span><input type="checkbox" id="kh-enfull"></label>
@@ -239,6 +263,10 @@
   function renderLists() {
     $('#kh-base').checked = cfg.base;
     $('#kh-en').checked = cfg.en;
+    $('#kh-btopics').checked = cfg.topics;
+    $('#kh-tlang').value = cfg.tlang;
+    const bm = matchedBuiltin();
+    $('#kh-bmatch').textContent = !cfg.topics ? '' : builtinTopics.length ? 'Built-in topics in use: ' + (bm.length ? bm.map(t => t.name).join(', ') : 'none for this room') : 'Built-in topics not loaded';
     $('#kh-enfull').checked = cfg.enFull;
     $('#kh-auto').checked = cfg.auto;
     $('#kh-bans').textContent = cfg.banned.length ? 'Banned words: ' + cfg.banned.length + ' (click to clear)' : '';
@@ -269,6 +297,8 @@
   tap($('#kh-add-btn'), addWord);
   $('#kh-add').addEventListener('keydown', (e) => { if (e.key === 'Enter') addWord(); e.stopPropagation(); });
   $('#kh-auto').onchange = () => { cfg.auto = $('#kh-auto').checked; saveCfg(); rebuild(); render(); };
+  $('#kh-btopics').onchange = () => { cfg.topics = $('#kh-btopics').checked; saveCfg(); rebuild(); renderLists(); render(); };
+  $('#kh-tlang').onchange = () => { cfg.tlang = $('#kh-tlang').value; saveCfg(); render(); };
   $('#kh-enfull').onchange = () => { cfg.enFull = $('#kh-enfull').checked; saveCfg(); rebuild(); render(); };
   $('#kh-en').onchange = () => { cfg.en = $('#kh-en').checked; saveCfg(); rebuild(); render(); };
   $('#kh-base').onchange = () => { cfg.base = $('#kh-base').checked; saveCfg(); rebuild(); render(); };
@@ -307,8 +337,11 @@
     hideHada = $('#kh-hada').checked;
     if (hideHada !== lastHada) { lastHada = hideHada; lockCnt.clear(); }
     const srcs = [...new Set([...ch].flatMap(starts))];
-    const minLen = +$('#kh-min-len').value || 2, maxLen = +$('#kh-max-len').value || 0, end = $('#kh-filter').value.trim(), mode = $('#kh-sort').value;
-    let ws = (topic ? (ch ? customAll.filter(w => srcs.includes(w[0])) : customAll) : srcs.flatMap(c => index.get(c) || [])).filter(w => w.length >= minLen && (!maxLen || w.length <= maxLen) && !bad(w) && !used.has(w) && !autoUsed.has(w) && (!end || w.endsWith(end)));
+    const minLen = +$('#kh-min-len').value || (topic ? 1 : 2), maxLen = +$('#kh-max-len').value || 0, end = $('#kh-filter').value.trim(), mode = $('#kh-sort').value;
+    // Auto: follow the language of the words already played in this round; both while the history is empty
+    const first = [...autoUsed][0];
+    const tl = cfg.tlang === 'auto' ? (first ? (/^[가-힣]/.test(first) ? 'ko' : 'en') : 'both') : cfg.tlang;
+    let ws = (topic ? (ch ? customAll.filter(w => srcs.includes(w[0])) : customAll).filter(w => tl === 'both' || (tl === 'ko') === /^[가-힣]/.test(w)) : srcs.flatMap(c => index.get(c) || [])).filter(w => w.length >= minLen && (!maxLen || w.length <= maxLen) && !bad(w) && !used.has(w) && !autoUsed.has(w) && (!end || w.endsWith(end)));
     $('#kh-locks').textContent = locked.size ? 'Locked letters: ' + [...locked].join(' ') : '';
     const box = $('#kh-missions'); box.innerHTML = '';
     for (const m of missions) {
@@ -344,7 +377,7 @@
       d.oncontextmenu = (e) => { e.preventDefault(); used.add(w); render(); };
       list.appendChild(d);
     }
-    if (!rows.length) list.textContent = topic ? 'No topic words. Import lists named like the room topic (e.g. 속담.txt).' : 'No words.';
+    if (!rows.length) list.textContent = topic ? 'No topic words. No built-in list matches this topic; import a list named like it (e.g. 속담.txt).' : 'No words.';
   }
   function refresh(force) { render(); }
   for (const id of ['#kh-hada', '#kh-mprio', '#kh-shield-hide', '#kh-shield-force', '#kh-mode', '#kh-in', '#kh-sort', '#kh-min-len', '#kh-max-len', '#kh-filter']) $(id).addEventListener('input', render);

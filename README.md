@@ -20,6 +20,10 @@ Click **Word lists** in the panel. Settings are stored per site (kkutu.io and kk
 - **Base dictionary** checkbox: turn the built-in 363k-word list on/off.
 - **Import .txt**: add your own list (one word per line), e.g. kkutu.kr special 낱말집 words. Each list can be toggled or deleted.
 - **Auto** (default on): the panel reads the room's 낱말집 names (e.g. 속담, 이온) from the page. Imported lists named exactly like a room pack (file `속담.txt` -> list `속담`) are used only while that pack is active; other lists are ignored until you turn Auto off.
+- **Fixing dictionary differences:** the base list is a general dictionary, not the game's.
+  - Game rejected a word: click the red x on that row -> banned for good (per site). Click "Banned words" in Word lists to clear.
+  - Game accepts a word that is missing: type it in "add a word the game accepts" -> saved in "My words" (always active).
+  - Use the "max" length box to hide very long entries the game rarely accepts.
 - Tip: untick Base dictionary to see only the words from your lists.
 
 ## Files

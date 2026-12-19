@@ -49,3 +49,8 @@ Click **Word lists** in the panel. Settings are stored per site (kkutu.io and kk
 Alternative to the extension: install `kkutu-helper.user.js`
 (open its Raw view on GitHub, Tampermonkey shows an install page).
 On first run it downloads `words.txt` from this repo and caches it with `GM_setValue`.
+
+## Troubleshooting
+- The panel header shows the version (e.g. `v1.7.2`). If it is older, update the script/extension.
+- The line under the header shows errors; "Indexed words" shows how many words loaded. 0 or "list not loaded" means the word list download failed.
+- Tampermonkey: if a bad list was cached, it is re-downloaded automatically. To force it, reinstall the script or clear its storage.

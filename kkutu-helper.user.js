@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kkutu Word Helper
 // @namespace    https://github.com/4330cfHelioChrome/kkutu-helper
-// @version      1.2.5
+// @version      1.2.6
 // @description  Reads the current chain letter on Kkutu and lists usable words.
 // @match        https://kkutu.io/*
 // @match        https://kkutu.kr/*
@@ -144,7 +144,7 @@
     }
     return parts.join(' > ');
   };
-  function setSrc() { $('#kh-src').textContent = selector ? 'src: ' + selector : 'src: auto (.jjo-display) - click Pick, then click the required letter on screen'; }
+  function setSrc() { $('#kh-src').textContent = selector ? 'src: ' + selector : 'src: auto (.jjo-display / div.mx-auto) - click Pick, then click the required letter on screen'; }
   setSrc();
   const note = (t) => { $('#kh-src').textContent = t; };
   // Pick mode: a full-screen transparent layer inside our shadow root receives the click
@@ -182,6 +182,8 @@
     let el = null;
     if (selector) { try { el = document.querySelector(selector); } catch (e) {} }
     if (!el && !selector) el = document.querySelector('#GameBox .jjo-display, .jjo-display');
+    // kkutu.kr: the required letter is a lone syllable in <div class="mx-auto">
+    if (!el && !selector) el = [...document.querySelectorAll('div.mx-auto')].find(d => /^[가-힣]$/.test(d.textContent.trim()) && d.getClientRects().length);
     const m = el && el.textContent.match(HANGUL);
     return m ? m[0] : '';
   }

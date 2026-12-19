@@ -268,16 +268,26 @@
   // "니 (이)" -> "니이": first syllable plus the optional alternative in parentheses
   function letters(text) {
     if (/^\s*[A-Za-z]\s*$/.test(text || '')) return text.trim().toLowerCase(); // English chain letter
-    const m = (text || '').match(/([가-힣])\s*(?:\(\s*([가-힣])\s*\))?/);
+    const m = (text || '').match(/^\s*([가-힣])\s*(?:\(\s*([가-힣])\s*\))?\s*$/); // strict: a longer text (a wrongly typed word) is not a letter
     return m ? m[1] + (m[2] || '') : '';
   }
+  // Returns the letter, '' when there is none, or null when the letter spot shows something else
+  // (e.g. a wrongly typed word): the caller then keeps the previous letter ("hold").
+  let letterPath = '';
   function readChar() {
     let el = null;
     if (selector) { try { el = document.querySelector(selector); } catch (e) {} }
     if (!el && !selector) el = document.querySelector('#GameBox .jjo-display, .jjo-display');
     // kkutu.kr: the required letter is a lone syllable in <div class="mx-auto">
-    if (!el && !selector) el = [...document.querySelectorAll('div.mx-auto')].find(d => /^\s*([가-힣]\s*(\(\s*[가-힣]\s*\))?|[A-Za-z])\s*$/.test(d.textContent) && d.getClientRects().length);
-    return letters(el && el.textContent);
+    if (!el && !selector) el = [...document.querySelectorAll('div.mx-auto')].find(d => letters(d.textContent) && d.getClientRects().length);
+    // letter spot now shows other text: look at the element where the letter was last seen
+    if (!el && letterPath) { try { el = document.querySelector(letterPath); } catch (e) {} }
+    if (!el) return '';
+    const t = el.textContent.trim();
+    if (!t) return '';
+    const l = letters(t);
+    if (l) { letterPath = cssPath(el); return l; }
+    return null;
   }
   // Room packs: <li><div class="truncate"><i style="mask-image:..."></i>NAME</div></li>
   function detectPacks() {
@@ -292,6 +302,7 @@
     const pk = detectPacks();
     if (pk.join('|') !== packsKey) { packsKey = pk.join('|'); packs = pk; rebuild(); renderLists(); render(); }
     const c = readChar();
+    if (c === null) return; // wrong word shown at the letter spot: keep the current list
     if (c !== cur) { cur = c; if (c) $('#kh-in').value = ''; render(); }
   }
   new MutationObserver(tick).observe(document.body, { childList: true, subtree: true, characterData: true });

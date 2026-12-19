@@ -19,6 +19,10 @@ Chrome extension (MV3). Reads the required chain letter from the Kkutu game scre
 - **English 끝말잇기:** when the required letter is an English letter (e.g. `s`), words come from the built-in English dictionary (`words-en.txt`, 370k words, from dwyl/english-words). Tick/untick "English dictionary" in Word lists.
 - **단어 대결 (Korean/English topic battle):** the game gives a topic, not a letter. The helper reads the room's topic/pack name and lists words from your imported lists whose name equals that topic (e.g. file `이온.txt`, `body.txt`). Mode select: Auto (topic when no letter is found and a topic is shown), Chain, Topic. The built-in dictionaries have no topics, so topic lists must be imported by you.
 
+## Killer words and shield
+- A killer word (한방 단어) is one that no other word can follow. These rows get a red `KILL` badge.
+- When a shield icon (`svg.lucide-diamond-minus`) is on the page, killer words are hidden ("Shield ON"). Untick "Hide killer words when shield" to keep them. "Force shield" turns the behavior on by hand.
+
 ## Word lists (per site)
 Click **Word lists** in the panel. Settings are stored per site (kkutu.io and kkutu.kr are separate).
 - **Base dictionary** checkbox: turn the built-in 363k-word list on/off.

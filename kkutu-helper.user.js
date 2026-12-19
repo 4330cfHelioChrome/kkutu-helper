@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kkutu Word Helper
 // @namespace    https://github.com/4330cfHelioChrome/kkutu-helper
-// @version      1.12.1
+// @version      1.12.2
 // @description  Reads the current chain letter on Kkutu and lists usable words.
 // @match        https://kkutu.io/*
 // @match        https://kkutu.kr/*
@@ -132,6 +132,12 @@
 #kh-panel input[type=text],#kh-panel input[type=number],#kh-panel input:not([type]),#kh-panel select{flex:1;min-width:0;height:30px;padding:0 8px;background:#262a35;color:#e8eaf0;border:1px solid #343a49;border-radius:8px;outline:0;font:inherit}
 #kh-panel input:focus,#kh-panel select:focus{border-color:#ffd866}
 #kh-in{max-width:84px}
+#kh-mfirst{display:flex;align-items:center;gap:8px;padding:0 2px;color:#c9cedb;font-size:12px;cursor:pointer;user-select:none}
+#kh-list,#kh-settings{scrollbar-width:thin;scrollbar-color:#3b4254 transparent}
+#kh-list::-webkit-scrollbar,#kh-settings::-webkit-scrollbar{width:6px}
+#kh-list::-webkit-scrollbar-track,#kh-settings::-webkit-scrollbar-track{background:transparent}
+#kh-list::-webkit-scrollbar-thumb,#kh-settings::-webkit-scrollbar-thumb{background:#3b4254;border-radius:999px}
+#kh-list::-webkit-scrollbar-thumb:hover,#kh-settings::-webkit-scrollbar-thumb:hover{background:#566079}
 #kh-list{display:flex;flex-direction:column;gap:2px;overflow-y:auto;flex:1;min-height:60px;padding-right:2px}
 #kh-list div{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:8px;cursor:pointer}
 #kh-list div:hover{background:#2a2f3c}
@@ -170,7 +176,7 @@
   p.id = 'kh-panel';
   p.innerHTML = `
     <div id="kh-head">
-      <div id="kh-title"><span id="kh-char"></span><div><b>Kkutu Helper</b><small>v1.12.1</small></div></div>
+      <div id="kh-title"><span id="kh-char"></span><div><b>Kkutu Helper</b><small>v1.12.2</small></div></div>
       <div id="kh-actions"><button id="kh-gear" title="Settings">&#9881;</button><button id="kh-min" title="Minimize">&#8211;</button></div>
     </div>
     <div id="kh-toast"></div>
@@ -178,6 +184,7 @@
       <div id="kh-info"><div id="kh-missions"></div><div id="kh-badges"><span id="kh-shield-state"></span><span id="kh-locks"></span></div></div>
       <div class="kh-row"><input id="kh-in" maxlength="1" placeholder="Letter">
         <select id="kh-sort"><option value="long">긴 순</option><option value="short">짧은 순</option><option value="kill">방어단어 적은 순</option><option value="abc">가나다순</option></select></div>
+      <label id="kh-mfirst"><input type="checkbox" id="kh-mprio" checked><span>Mission words first</span></label>
       <div id="kh-list"></div>
     </div>
     <div id="kh-settings">
@@ -187,7 +194,6 @@
       <label class="kh-line"><span>Ends with</span><input id="kh-filter" placeholder="letter(s)"></label>
       <h4>Rules</h4>
       <label class="kh-line"><span>Hide ~하다 words</span><input type="checkbox" id="kh-hada" checked></label>
-      <label class="kh-line"><span>Mission words first</span><input type="checkbox" id="kh-mprio" checked></label>
       <label class="kh-line"><span>Hide killer words on shield</span><input type="checkbox" id="kh-shield-hide" checked></label>
       <label class="kh-line"><span>Force shield</span><input type="checkbox" id="kh-shield-force"></label>
       <h4>Letter source</h4>

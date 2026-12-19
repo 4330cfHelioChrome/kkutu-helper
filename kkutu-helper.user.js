@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Kkutu Word Helper
 // @namespace    https://github.com/4330cfHelioChrome/kkutu-helper
-// @version      1.13.0
+// @version      1.13.1
 // @description  Reads the current chain letter on Kkutu and lists usable words.
 // @match        https://kkutu.io/*
 // @match        https://kkutu.kr/*
@@ -40,7 +40,11 @@
   let cfg = { base: true, en: true, enFull: false, auto: true, lists: [], banned: [] };
   let customAll = []; // words of active imported lists (used by topic mode)
   let packs = []; // pack (낱말집) names shown by the room, read from the page
-  const isActive = (l) => l.always || l.enabled && (!cfg.auto || !packs.length || packs.includes(l.name));
+  // A list matches a room pack/topic when their names are equal (ignoring spaces and parentheses),
+  // or the list name equals the text inside the pack's parentheses: "산(화학)" ~ "화학", topic "(자연)" ~ "자연".
+  const nameKeys = (n) => { const k = new Set([n.replace(/\s+/g, ''), n.replace(/[()\s]/g, '')]); const m = n.match(/\(([^()]+)\)/); if (m) k.add(m[1].trim()); return k; };
+  const matchesPack = (name) => { const mine = nameKeys(name); return packs.some(p => [...nameKeys(p)].some(k => mine.has(k))); };
+  const isActive = (l) => l.always || l.enabled && (!cfg.auto || !packs.length || matchesPack(l.name));
   try { cfg = Object.assign(cfg, JSON.parse(localStorage.getItem(CFG_KEY) || '{}')); } catch (e) {}
   const saveCfg = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); return true; } catch (e) { return false; } };
   let baseWords = [], baseEn = [], baseEnFull = [], total = 0, fullRequested = false;
@@ -182,7 +186,7 @@
   p.id = 'kh-panel';
   p.innerHTML = `
     <div id="kh-head">
-      <div id="kh-title"><span id="kh-char"></span><div><b>Kkutu Helper</b><small>v1.13.0</small></div></div>
+      <div id="kh-title"><span id="kh-char"></span><div><b>Kkutu Helper</b><small>v1.13.1</small></div></div>
       <div id="kh-actions"><button id="kh-gear" title="Settings">&#9881;</button><button id="kh-min" title="Minimize">&#8211;</button></div>
     </div>
     <div id="kh-toast"></div>
@@ -245,7 +249,7 @@
       const lab = document.createElement('label');
       const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = l.enabled;
       cb.onchange = () => { l.enabled = cb.checked; saveCfg(); rebuild(); render(); };
-      if (packs.includes(l.name)) lab.className = 'kh-on';
+      if (matchesPack(l.name)) lab.className = 'kh-on';
       lab.append(cb, ' ' + l.name + ' (' + l.words.length + ')');
       const del = document.createElement('button'); del.textContent = 'x'; del.title = 'Delete list';
       tap(del, () => { cfg.lists.splice(i, 1); saveCfg(); rebuild(); renderLists(); render(); });
@@ -421,7 +425,7 @@
     if (!el && letterPath) { try { el = document.querySelector(letterPath); } catch (e) {} }
     if (!el) return '';
     const t = el.textContent.trim();
-    if (!t) return '';
+    if (!t || TOPIC_RE.test(t)) return ''; // empty, or a 단어 대결 topic like "(자연)": there is no letter
     const l = letters(t);
     if (l) { letterPath = cssPath(el); return l; }
     return null;
@@ -490,6 +494,14 @@
       .map(s => (s.parentElement.querySelector(':scope > span') || {}).textContent)
       .map(t => (t || '').trim().toLowerCase()).filter(t => /^[가-힣a-z]$/.test(t));
   }
+  // 단어 대결: the topic is shown in the letter spot in parentheses, e.g. "(자연)".
+  const TOPIC_RE = /^\s*\(\s*([^()]+?)\s*\)\s*$/;
+  function detectTopic() {
+    const els = [...document.querySelectorAll('div.mx-auto, .jjo-display')];
+    if (selector) { try { const s = document.querySelector(selector); if (s) els.push(s); } catch (e) {} }
+    for (const el of els) { const m = el.textContent.match(TOPIC_RE); if (m) return m[1]; }
+    return '';
+  }
   let packsKey = '';
   // Shield (보호막): the page shows a lucide 'diamond-minus' svg icon while a shield is active
   let shieldOn = false;
@@ -508,6 +520,8 @@
       usedKey = us.join('|'); autoUsed = new Set(us); render();
     }
     const pk = detectPacks();
+    const tp = detectTopic();
+    if (tp && !pk.includes(tp)) pk.push(tp);
     if (pk.join('|') !== packsKey) { packsKey = pk.join('|'); packs = pk; rebuild(); renderLists(); render(); }
     const c = readChar();
     if (c === null) return; // wrong word shown at the letter spot: keep the current list

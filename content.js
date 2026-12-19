@@ -66,38 +66,68 @@
 
   // ---------- panel ----------
   // Shadow DOM isolates the panel from the site's CSS.
-  const PANEL_CSS = `#kh-panel{position:fixed;top:60px;right:10px;width:230px;max-height:70vh;z-index:2147483647;background:#1e1e2ecc;color:#eee;font:13px/1.4 sans-serif;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px;box-shadow:0 2px 10px #0008}
+  const PANEL_CSS = `#kh-panel{position:fixed;top:60px;right:12px;width:268px;max-height:72vh;display:flex;flex-direction:column;gap:8px;padding:10px;background:rgba(22,24,29,.96);color:#e8eaf0;font:13px/1.45 system-ui,-apple-system,"Segoe UI","Noto Sans KR",sans-serif;border:1px solid #2c303b;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.45)}
 #kh-panel *{box-sizing:border-box}
-#kh-head{display:flex;justify-content:space-between;align-items:center;cursor:move;font-weight:bold}
-#kh-src{font-size:11px;color:#999;word-break:break-all}
+#kh-panel button{font:inherit;cursor:pointer}
+#kh-head{display:flex;justify-content:space-between;align-items:center;cursor:move;user-select:none}
+#kh-title{display:flex;align-items:center;gap:8px}
+#kh-title b{display:block;font-size:13px;line-height:1.1}
+#kh-title small{color:#7d8394;font-size:10px}
+#kh-char{display:inline-flex;align-items:center;justify-content:center;min-width:38px;height:38px;padding:0 6px;border-radius:10px;background:#2a2f3c;color:#ffd866;font-size:20px;font-weight:700}
+#kh-char:empty{display:none}
+#kh-actions{display:flex;gap:4px}
+#kh-actions button{width:28px;height:28px;border:0;border-radius:8px;background:#262a35;color:#c9cedb;font-size:15px;line-height:1}
+#kh-actions button:hover{background:#343a49}
+#kh-toast{display:none;padding:6px 8px;border-radius:8px;background:#3a2f1c;color:#ffd866;font-size:12px;word-break:break-all}
+#kh-body,#kh-settings{display:flex;flex-direction:column;gap:8px;min-height:0;flex:1}
+#kh-settings{display:none;overflow-y:auto;padding-right:2px}
+#kh-panel.kh-set #kh-body{display:none}
+#kh-panel.kh-set #kh-settings{display:flex}
+#kh-panel.kh-min #kh-body,#kh-panel.kh-min #kh-settings,#kh-panel.kh-min #kh-toast{display:none!important}
 #kh-panel.kh-picking{outline:2px solid #ffd866}
-#kh-lists{background:#2a2a3c;border-radius:4px;padding:4px;display:flex;flex-direction:column;gap:3px;font-size:12px}
-#kh-lists button,#kh-lists-btn{background:#444;color:#eee;border:0;border-radius:4px;padding:3px;cursor:pointer}
-#kh-shield-row{display:flex;flex-direction:column;font-size:11px;color:#ccc}
-#kh-mission-row{display:flex;flex-direction:column;font-size:11px;color:#ccc}
-#kh-missions{color:#9cf}
-#kh-missions .kh-off{color:#777;text-decoration:line-through}
-.kh-bonus{color:#6af;font-size:10px;border:1px solid #6af;border-radius:3px;padding:0 2px;margin-left:4px}
-#kh-locks{color:#f99;font-weight:bold}
-#kh-shield-state{color:#ffd866;font-weight:bold}
-.kh-kill{color:#f66;font-size:10px;border:1px solid #f66;border-radius:3px;padding:0 2px;margin-left:4px}
-#kh-addrow{display:flex;gap:3px}
-#kh-addrow input{flex:1;min-width:0;background:#333;color:#eee;border:1px solid #555;border-radius:4px;padding:2px 4px}
-#kh-bans{color:#f99;font-size:11px}
-.kh-x{color:#f66;padding:0 4px}
-#kh-packs{color:#9cf;font-size:11px}
-#kh-custom .kh-on{color:#ffd866;font-weight:bold}
+#kh-info{display:flex;flex-direction:column;gap:4px}
+#kh-info:empty{display:none}
+#kh-missions{display:flex;flex-wrap:wrap;gap:4px}
+#kh-missions div{padding:1px 8px;border-radius:999px;background:#1f3550;color:#8cc4ff;font-size:11px}
+#kh-missions .kh-off{background:#2a2d36;color:#7d8394;text-decoration:line-through}
+#kh-badges{display:flex;flex-wrap:wrap;gap:4px}
+#kh-badges span:empty{display:none}
+#kh-shield-state{padding:1px 8px;border-radius:999px;background:#3d3517;color:#ffd866;font-size:11px;font-weight:600}
+#kh-locks{padding:1px 8px;border-radius:999px;background:#431f24;color:#ff9aa5;font-size:11px;font-weight:600}
+.kh-row{display:flex;gap:6px}
+#kh-panel input[type=text],#kh-panel input[type=number],#kh-panel input:not([type]),#kh-panel select{flex:1;min-width:0;height:30px;padding:0 8px;background:#262a35;color:#e8eaf0;border:1px solid #343a49;border-radius:8px;outline:0;font:inherit}
+#kh-panel input:focus,#kh-panel select:focus{border-color:#ffd866}
+#kh-in{max-width:84px}
+#kh-list{display:flex;flex-direction:column;gap:2px;overflow-y:auto;flex:1;min-height:60px;padding-right:2px}
+#kh-list div{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:8px;cursor:pointer}
+#kh-list div:hover{background:#2a2f3c}
+#kh-list .kh-w{flex:1;font-weight:600;word-break:break-all}
+#kh-list small{color:#7d8394;font-size:11px}
+.kh-x{color:#ff7b86;opacity:.35;padding:0 2px}
+#kh-list div:hover .kh-x{opacity:1}
+.kh-kill{margin-left:6px;padding:0 5px;border-radius:999px;background:#431f24;color:#ff9aa5;font-size:10px;font-weight:700}
+.kh-bonus{margin-left:6px;padding:0 5px;border-radius:999px;background:#1f3550;color:#8cc4ff;font-size:10px;font-weight:700}
+#kh-settings h4{margin:6px 0 0;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#7d8394}
+.kh-line{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px}
+.kh-line>span:first-child{color:#c9cedb}
+#kh-panel .kh-line select,#kh-panel .kh-line>input:not([type=checkbox]){flex:0 0 120px}
+.kh-pair{display:flex;gap:6px;flex:0 0 120px}
+#kh-panel .kh-pair input{flex:1;width:0;min-width:0;padding:0 6px}
+#kh-panel input[type=number]::-webkit-inner-spin-button{display:none}
+.kh-line>span:first-child{flex:1}
+#kh-panel input[type=checkbox]{width:16px;height:16px;accent-color:#ffd866;cursor:pointer}
+#kh-settings button,#kh-lists button{height:30px;padding:0 10px;border:0;border-radius:8px;background:#2f3544;color:#e8eaf0}
+#kh-settings button:hover{background:#3b4254}
+#kh-src,#kh-count,#kh-packs,#kh-bans{font-size:11px;color:#7d8394;word-break:break-all}
+#kh-bans{color:#ff9aa5;cursor:pointer}
+#kh-packs{color:#8cc4ff}
+#kh-lists{display:flex;flex-direction:column;gap:6px}
+#kh-addrow{display:flex;gap:6px}
+#kh-addrow button{width:34px;padding:0}
+#kh-custom{display:flex;flex-direction:column;gap:2px}
 #kh-custom div{display:flex;justify-content:space-between;align-items:center}
-#kh-custom button{width:auto;padding:0 5px;background:none}
-#kh-head button{background:none;border:0;color:#eee;cursor:pointer;font-size:14px}
-#kh-char{font-size:20px;color:#ffd866}
-#kh-row{display:flex;gap:4px}
-#kh-row input,#kh-row select{flex:1;min-width:0;background:#333;color:#eee;border:1px solid #555;border-radius:4px;padding:2px 4px}
-#kh-list{overflow-y:auto;flex:1;display:flex;flex-direction:column}
-#kh-list div{padding:2px 4px;cursor:pointer;border-radius:3px;display:flex;justify-content:space-between}
-#kh-list div:hover{background:#445}
-#kh-list small{color:#999}
-#kh-panel.kh-min #kh-body{display:none}`;
+#kh-custom .kh-on{color:#ffd866;font-weight:600}
+#kh-custom button{width:auto;height:22px;padding:0 6px;background:none;color:#ff7b86}`;
   const host = document.createElement('div');
   host.style.cssText = 'all:initial;position:fixed;top:0;left:0;z-index:2147483647';
   const shadow = host.attachShadow({ mode: 'open' });
@@ -105,31 +135,43 @@
   const p = document.createElement('div');
   p.id = 'kh-panel';
   p.innerHTML = `
-    <div id="kh-head"><span>Kkutu Helper <small style="font-weight:normal;color:#999">v1.11.0</small> <span id="kh-char"></span></span><span><button id="kh-pick" title="Pick the on-screen letter">Pick</button><button id="kh-min">_</button></span></div>
-    <div id="kh-src"></div>
-    <div id="kh-count" style="font-size:11px;color:#999"></div>
-    <div id="kh-body" style="display:contents">
-      <div id="kh-row"><select id="kh-mode" title="Chain: word chain (끝말잇기). Topic: 단어 대결, list words of the room topic."><option value="auto">Mode: Auto</option><option value="chain">Mode: Chain</option><option value="topic">Mode: Topic</option></select></div>
-      <div id="kh-row"><input id="kh-in" maxlength="1" placeholder="letter (manual)">
+    <div id="kh-head">
+      <div id="kh-title"><span id="kh-char"></span><div><b>Kkutu Helper</b><small>v1.12.0</small></div></div>
+      <div id="kh-actions"><button id="kh-gear" title="Settings">&#9881;</button><button id="kh-min" title="Minimize">&#8211;</button></div>
+    </div>
+    <div id="kh-toast"></div>
+    <div id="kh-body">
+      <div id="kh-info"><div id="kh-missions"></div><div id="kh-badges"><span id="kh-shield-state"></span><span id="kh-locks"></span></div></div>
+      <div class="kh-row"><input id="kh-in" maxlength="1" placeholder="Letter">
         <select id="kh-sort"><option value="long">긴 순</option><option value="short">짧은 순</option><option value="kill">방어단어 적은 순</option><option value="abc">가나다순</option></select></div>
-      <div id="kh-row"><input id="kh-min-len" type="number" min="2" value="2" title="min length">
-        <input id="kh-max-len" type="number" min="2" placeholder="max" title="max length"><input id="kh-filter" placeholder="ends with"></div>
-      <div id="kh-hada-row" style="font-size:11px;color:#ccc"><label><input type="checkbox" id="kh-hada" checked> Hide ~하다 words (game rejects most)</label></div>
-      <div id="kh-mission-row"><label><input type="checkbox" id="kh-mprio" checked> Prioritize mission words</label><div id="kh-missions"></div></div>
-      <div id="kh-shield-row"><label><input type="checkbox" id="kh-shield-hide" checked> Hide killer words when shield</label><label><input type="checkbox" id="kh-shield-force"> Force shield</label><span id="kh-shield-state"></span><span id="kh-locks"></span></div>
-      <button id="kh-lists-btn">Word lists</button>
-      <div id="kh-lists" style="display:none">
-        <label><input type="checkbox" id="kh-base"> Korean dictionary</label>
-        <label><input type="checkbox" id="kh-en"> English dictionary</label>
-        <label><input type="checkbox" id="kh-auto"> Auto: use lists named like room packs</label>
+      <div id="kh-list"></div>
+    </div>
+    <div id="kh-settings">
+      <h4>Search</h4>
+      <label class="kh-line"><span>Mode</span><select id="kh-mode" title="Chain: word chain (끝말잇기). Topic: 단어 대결, list words of the room topic."><option value="auto">Auto</option><option value="chain">Chain</option><option value="topic">Topic</option></select></label>
+      <div class="kh-line"><span>Length (min, max)</span><span class="kh-pair"><input id="kh-min-len" type="number" min="2" value="2" title="min length"><input id="kh-max-len" type="number" min="2" placeholder="max" title="max length"></span></div>
+      <label class="kh-line"><span>Ends with</span><input id="kh-filter" placeholder="letter(s)"></label>
+      <h4>Rules</h4>
+      <label class="kh-line"><span>Hide ~하다 words</span><input type="checkbox" id="kh-hada" checked></label>
+      <label class="kh-line"><span>Mission words first</span><input type="checkbox" id="kh-mprio" checked></label>
+      <label class="kh-line"><span>Hide killer words on shield</span><input type="checkbox" id="kh-shield-hide" checked></label>
+      <label class="kh-line"><span>Force shield</span><input type="checkbox" id="kh-shield-force"></label>
+      <h4>Letter source</h4>
+      <button id="kh-pick" title="Click, then click the required letter on the game screen">Pick letter on screen</button>
+      <div id="kh-src"></div>
+      <h4>Word lists</h4>
+      <div id="kh-lists">
+        <label class="kh-line"><span>Korean dictionary</span><input type="checkbox" id="kh-base"></label>
+        <label class="kh-line"><span>English dictionary</span><input type="checkbox" id="kh-en"></label>
+        <label class="kh-line"><span>Auto: lists named like room packs</span><input type="checkbox" id="kh-auto"></label>
         <div id="kh-packs"></div>
         <div id="kh-custom"></div>
-        <div id="kh-addrow"><input id="kh-add" placeholder="add a word the game accepts"><button id="kh-add-btn">+</button></div>
+        <div id="kh-addrow"><input id="kh-add" placeholder="Add a word the game accepts"><button id="kh-add-btn">+</button></div>
         <div id="kh-bans"></div>
         <button id="kh-import">Import .txt (one word per line)</button>
         <input type="file" id="kh-file" accept=".txt,text/plain" multiple style="display:none">
       </div>
-      <div id="kh-list"></div>
+      <div id="kh-count"></div>
     </div>`;
   shadow.appendChild(p);
   document.documentElement.appendChild(host);
@@ -140,6 +182,7 @@
     const h = (e) => { e.stopPropagation(); if (Date.now() - last < 500) return; last = Date.now(); fn(e); };
     el.addEventListener('pointerup', h); el.addEventListener('click', h);
   };
+  tap($('#kh-gear'), () => p.classList.toggle('kh-set'));
   tap($('#kh-min'), () => p.classList.toggle('kh-min'));
   // ---------- word lists ----------
   function renderLists() {
@@ -173,7 +216,6 @@
   }
   tap($('#kh-add-btn'), addWord);
   $('#kh-add').addEventListener('keydown', (e) => { if (e.key === 'Enter') addWord(); e.stopPropagation(); });
-  tap($('#kh-lists-btn'), () => { const l = $('#kh-lists'); l.style.display = l.style.display === 'none' ? 'flex' : 'none'; });
   $('#kh-auto').onchange = () => { cfg.auto = $('#kh-auto').checked; saveCfg(); rebuild(); render(); };
   $('#kh-en').onchange = () => { cfg.en = $('#kh-en').checked; saveCfg(); rebuild(); render(); };
   $('#kh-base').onchange = () => { cfg.base = $('#kh-base').checked; saveCfg(); rebuild(); render(); };
@@ -273,10 +315,16 @@
   };
   function setSrc() { $('#kh-src').textContent = selector ? 'src: ' + selector : 'src: auto (.jjo-display / div.mx-auto) - click Pick, then click the required letter on screen'; }
   setSrc();
-  const note = (t) => { $('#kh-src').textContent = t; };
+  let toastTimer = 0;
+  const note = (t) => {
+    $('#kh-src').textContent = t;
+    const el = $('#kh-toast'); el.textContent = t; el.style.display = 'block';
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.style.display = 'none'; }, 7000);
+  };
   // Pick mode: a full-screen transparent layer inside our shadow root receives the click
   // (site scripts cannot block it), then we look at what is underneath that point.
   tap($('#kh-pick'), () => {
+    p.classList.remove('kh-set'); // show the game while picking
     const ov = document.createElement('div');
     ov.style.cssText = 'position:fixed;inset:0;cursor:crosshair;background:rgba(255,216,102,.12);z-index:1';
     shadow.appendChild(ov);
@@ -301,7 +349,7 @@
       }
       selector = cssPath(hit);
       store.set(selector);
-      setSrc(); cur = ''; tick();
+      setSrc(); note('Letter source saved.'); cur = ''; tick();
     };
     ['pointerdown', 'mousedown', 'touchstart', 'pointerup', 'mouseup', 'click'].forEach(t => ov.addEventListener(t, onPick));
   });

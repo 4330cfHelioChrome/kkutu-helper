@@ -21,24 +21,32 @@
   const index = new Map(); // first syllable -> words[]
   // Per-site settings: base dictionary on/off + imported word lists (e.g. kkutu.kr special 낱말집)
   const CFG_KEY = 'kh-lists:' + location.hostname;
-  let cfg = { base: true, auto: true, lists: [], banned: [] };
+  let cfg = { base: true, en: true, auto: true, lists: [], banned: [] };
+  let customAll = []; // words of active imported lists (used by topic mode)
   let packs = []; // pack (낱말집) names shown by the room, read from the page
   const isActive = (l) => l.always || l.enabled && (!cfg.auto || !packs.length || packs.includes(l.name));
   try { cfg = Object.assign(cfg, JSON.parse(localStorage.getItem(CFG_KEY) || '{}')); } catch (e) {}
   const saveCfg = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); return true; } catch (e) { return false; } };
-  let baseWords = [];
+  let baseWords = [], baseEn = [];
   function rebuild() {
     index.clear();
-    const seen = new Set(cfg.banned); // banned words are never indexed
-    const add = (w) => { if (!w || seen.has(w) || !/^[가-힣]/.test(w)) return; seen.add(w); const k = w[0]; (index.get(k) || index.set(k, []).get(k)).push(w); };
+    const banned = new Set(cfg.banned);
+    const seen = new Set(banned); // banned words are never indexed
+    const add = (w) => { if (!w) return; if (/^[A-Z]/.test(w)) w = w.toLowerCase(); if (seen.has(w) || !/^[가-힣a-z]/.test(w)) return; seen.add(w); const k = w[0]; (index.get(k) || index.set(k, []).get(k)).push(w); return w; };
     if (cfg.base) baseWords.forEach(add);
-    cfg.lists.forEach(l => isActive(l) && l.words.forEach(add));
+    if (cfg.en) baseEn.forEach(add);
+    customAll = [];
+    const cset = new Set();
+    cfg.lists.forEach(l => isActive(l) && l.words.forEach(w => {
+      add(w);
+      if (/^[A-Z]/.test(w)) w = w.toLowerCase();
+      if (w && !banned.has(w) && /^[가-힣a-z]/.test(w) && !cset.has(w)) { cset.add(w); customAll.push(w); }
+    }));
     ready = true;
   }
   let ready = false;
-  fetch(chrome.runtime.getURL('words.txt')).then(r => r.text()).then(t => {
-    baseWords = t.split('\n'); rebuild(); refresh(true);
-  });
+  fetch(chrome.runtime.getURL('words.txt')).then(r => r.text()).then(t => { baseWords = t.split('\n'); rebuild(); refresh(true); });
+  fetch(chrome.runtime.getURL('words-en.txt')).then(r => r.text()).then(t => { baseEn = t.split('\n'); rebuild(); refresh(true); });
 
   const followers = (w) => starts(w[w.length - 1]).reduce((n, c) => n + (index.get(c)?.length || 0), 0);
 
@@ -78,13 +86,15 @@
     <div id="kh-head"><span>Kkutu Helper <span id="kh-char"></span></span><span><button id="kh-pick" title="Pick the on-screen letter">Pick</button><button id="kh-min">_</button></span></div>
     <div id="kh-src"></div>
     <div id="kh-body" style="display:contents">
+      <div id="kh-row"><select id="kh-mode" title="Chain: word chain (끝말잇기). Topic: 단어 대결, list words of the room topic."><option value="auto">Mode: Auto</option><option value="chain">Mode: Chain</option><option value="topic">Mode: Topic</option></select></div>
       <div id="kh-row"><input id="kh-in" maxlength="1" placeholder="letter (manual)">
         <select id="kh-sort"><option value="long">긴 순</option><option value="short">짧은 순</option><option value="kill">방어단어 적은 순</option><option value="abc">가나다순</option></select></div>
       <div id="kh-row"><input id="kh-min-len" type="number" min="2" value="2" title="min length">
         <input id="kh-max-len" type="number" min="2" placeholder="max" title="max length"><input id="kh-filter" placeholder="ends with"></div>
       <button id="kh-lists-btn">Word lists</button>
       <div id="kh-lists" style="display:none">
-        <label><input type="checkbox" id="kh-base"> Base dictionary</label>
+        <label><input type="checkbox" id="kh-base"> Korean dictionary</label>
+        <label><input type="checkbox" id="kh-en"> English dictionary</label>
         <label><input type="checkbox" id="kh-auto"> Auto: use lists named like room packs</label>
         <div id="kh-packs"></div>
         <div id="kh-custom"></div>
@@ -108,6 +118,7 @@
   // ---------- word lists ----------
   function renderLists() {
     $('#kh-base').checked = cfg.base;
+    $('#kh-en').checked = cfg.en;
     $('#kh-auto').checked = cfg.auto;
     $('#kh-bans').textContent = cfg.banned.length ? 'Banned words: ' + cfg.banned.length + ' (click to clear)' : '';
     $('#kh-packs').textContent = packs.length ? 'Room packs: ' + packs.join(', ') : 'Room packs: none detected';
@@ -126,8 +137,8 @@
   }
   tap($('#kh-bans'), () => { if (confirm('Clear all banned words?')) { cfg.banned = []; saveCfg(); rebuild(); renderLists(); render(); } });
   function addWord() {
-    const w = $('#kh-add').value.trim();
-    if (!/^[가-힣]{2,}$/.test(w)) { note('Enter a Hangul word (2+ syllables).'); return; }
+    const w = $('#kh-add').value.trim().replace(/^[A-Z]/, (c) => c.toLowerCase());
+    if (!/^([가-힣]{2,}|[A-Za-z]{2,})$/.test(w)) { note('Enter a Korean or English word (2+ letters).'); return; }
     let mine = cfg.lists.find(l => l.always);
     if (!mine) cfg.lists.push(mine = { name: 'My words', enabled: true, always: true, words: [] });
     if (!mine.words.includes(w)) mine.words.push(w);
@@ -138,6 +149,7 @@
   $('#kh-add').addEventListener('keydown', (e) => { if (e.key === 'Enter') addWord(); e.stopPropagation(); });
   tap($('#kh-lists-btn'), () => { const l = $('#kh-lists'); l.style.display = l.style.display === 'none' ? 'flex' : 'none'; });
   $('#kh-auto').onchange = () => { cfg.auto = $('#kh-auto').checked; saveCfg(); rebuild(); render(); };
+  $('#kh-en').onchange = () => { cfg.en = $('#kh-en').checked; saveCfg(); rebuild(); render(); };
   $('#kh-base').onchange = () => { cfg.base = $('#kh-base').checked; saveCfg(); rebuild(); render(); };
   tap($('#kh-import'), () => $('#kh-file').click());
   $('#kh-file').onchange = async (e) => {
@@ -163,10 +175,13 @@
     const list = $('#kh-list');
     if (!ready) { list.textContent = 'Loading words...'; return; }
     const ch = $('#kh-in').value.trim() || cur;
-    $('#kh-char').textContent = ch.length > 1 ? ch[0] + '(' + ch.slice(1) + ')' : ch;
-    if (!ch) { list.textContent = 'Waiting for a letter...'; return; }
+    const msel = $('#kh-mode').value;
+    const topic = msel === 'topic' || (msel === 'auto' && !ch && packs.length > 0);
+    $('#kh-char').textContent = topic && !ch ? 'topic' : ch.length > 1 ? ch[0] + '(' + ch.slice(1) + ')' : ch;
+    if (!ch && !topic) { list.textContent = 'Waiting for a letter...'; return; }
+    const srcs = [...new Set([...ch].flatMap(starts))];
     const minLen = +$('#kh-min-len').value || 2, maxLen = +$('#kh-max-len').value || 0, end = $('#kh-filter').value.trim(), mode = $('#kh-sort').value;
-    let ws = [...new Set([...ch].flatMap(starts))].flatMap(c => index.get(c) || []).filter(w => w.length >= minLen && (!maxLen || w.length <= maxLen) && !used.has(w) && (!end || w.endsWith(end)));
+    let ws = (topic ? (ch ? customAll.filter(w => srcs.includes(w[0])) : customAll) : srcs.flatMap(c => index.get(c) || [])).filter(w => w.length >= minLen && (!maxLen || w.length <= maxLen) && !used.has(w) && (!end || w.endsWith(end)));
     const rows = ws.map(w => ({ w, f: followers(w) }));
     if (mode === 'abc') rows.sort((a, b) => a.w.localeCompare(b.w, 'ko'));
     else if (mode === 'kill') rows.sort((a, b) => a.f - b.f || b.w.length - a.w.length);
@@ -185,10 +200,10 @@
       d.oncontextmenu = (e) => { e.preventDefault(); used.add(w); render(); };
       list.appendChild(d);
     }
-    if (!rows.length) list.textContent = 'No words.';
+    if (!rows.length) list.textContent = topic ? 'No topic words. Import lists named like the room topic (e.g. 속담.txt).' : 'No words.';
   }
   function refresh(force) { render(); }
-  for (const id of ['#kh-in', '#kh-sort', '#kh-min-len', '#kh-max-len', '#kh-filter']) $(id).addEventListener('input', render);
+  for (const id of ['#kh-mode', '#kh-in', '#kh-sort', '#kh-min-len', '#kh-max-len', '#kh-filter']) $(id).addEventListener('input', render);
 
   // ---------- screen reading ----------
   // Kkutu shows the required letter in .jjo-display (e.g. "가" or "가(나)").
@@ -229,7 +244,7 @@
       end();
       const top = stack[0];
       if (!top) { note('Nothing found under the click.'); return; }
-      const hit = stack.find(x => HANGUL.test(x.textContent) && x.textContent.trim().length <= 12);
+      const hit = stack.find(x => letters(x.textContent) && x.textContent.trim().length <= 12);
       if (!hit) {
         const tag = top.tagName.toLowerCase();
         note(['canvas', 'iframe', 'img', 'svg', 'video'].includes(tag) ? 'Clicked <' + tag + '>: letter is drawn as image/canvas, not readable text.' : 'No short Hangul text under click. Top element: <' + tag + '> "' + top.textContent.trim().slice(0, 20) + '"');
@@ -243,6 +258,7 @@
   });
   // "니 (이)" -> "니이": first syllable plus the optional alternative in parentheses
   function letters(text) {
+    if (/^\s*[A-Za-z]\s*$/.test(text || '')) return text.trim().toLowerCase(); // English chain letter
     const m = (text || '').match(/([가-힣])\s*(?:\(\s*([가-힣])\s*\))?/);
     return m ? m[1] + (m[2] || '') : '';
   }
@@ -251,7 +267,7 @@
     if (selector) { try { el = document.querySelector(selector); } catch (e) {} }
     if (!el && !selector) el = document.querySelector('#GameBox .jjo-display, .jjo-display');
     // kkutu.kr: the required letter is a lone syllable in <div class="mx-auto">
-    if (!el && !selector) el = [...document.querySelectorAll('div.mx-auto')].find(d => /^\s*[가-힣]\s*(\(\s*[가-힣]\s*\))?\s*$/.test(d.textContent) && d.getClientRects().length);
+    if (!el && !selector) el = [...document.querySelectorAll('div.mx-auto')].find(d => /^\s*([가-힣]\s*(\(\s*[가-힣]\s*\))?|[A-Za-z])\s*$/.test(d.textContent) && d.getClientRects().length);
     return letters(el && el.textContent);
   }
   // Room packs: <li><div class="truncate"><i style="mask-image:..."></i>NAME</div></li>

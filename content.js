@@ -21,15 +21,15 @@
   const index = new Map(); // first syllable -> words[]
   // Per-site settings: base dictionary on/off + imported word lists (e.g. kkutu.kr special 낱말집)
   const CFG_KEY = 'kh-lists:' + location.hostname;
-  let cfg = { base: true, auto: true, lists: [] };
+  let cfg = { base: true, auto: true, lists: [], banned: [] };
   let packs = []; // pack (낱말집) names shown by the room, read from the page
-  const isActive = (l) => l.enabled && (!cfg.auto || !packs.length || packs.includes(l.name));
+  const isActive = (l) => l.always || l.enabled && (!cfg.auto || !packs.length || packs.includes(l.name));
   try { cfg = Object.assign(cfg, JSON.parse(localStorage.getItem(CFG_KEY) || '{}')); } catch (e) {}
   const saveCfg = () => { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); return true; } catch (e) { return false; } };
   let baseWords = [];
   function rebuild() {
     index.clear();
-    const seen = new Set();
+    const seen = new Set(cfg.banned); // banned words are never indexed
     const add = (w) => { if (!w || seen.has(w) || !/^[가-힣]/.test(w)) return; seen.add(w); const k = w[0]; (index.get(k) || index.set(k, []).get(k)).push(w); };
     if (cfg.base) baseWords.forEach(add);
     cfg.lists.forEach(l => isActive(l) && l.words.forEach(add));
@@ -51,6 +51,10 @@
 #kh-panel.kh-picking{outline:2px solid #ffd866}
 #kh-lists{background:#2a2a3c;border-radius:4px;padding:4px;display:flex;flex-direction:column;gap:3px;font-size:12px}
 #kh-lists button,#kh-lists-btn{background:#444;color:#eee;border:0;border-radius:4px;padding:3px;cursor:pointer}
+#kh-addrow{display:flex;gap:3px}
+#kh-addrow input{flex:1;min-width:0;background:#333;color:#eee;border:1px solid #555;border-radius:4px;padding:2px 4px}
+#kh-bans{color:#f99;font-size:11px}
+.kh-x{color:#f66;padding:0 4px}
 #kh-packs{color:#9cf;font-size:11px}
 #kh-custom .kh-on{color:#ffd866;font-weight:bold}
 #kh-custom div{display:flex;justify-content:space-between;align-items:center}
@@ -77,13 +81,15 @@
       <div id="kh-row"><input id="kh-in" maxlength="1" placeholder="letter (manual)">
         <select id="kh-sort"><option value="long">긴 순</option><option value="short">짧은 순</option><option value="kill">방어단어 적은 순</option><option value="abc">가나다순</option></select></div>
       <div id="kh-row"><input id="kh-min-len" type="number" min="2" value="2" title="min length">
-        <input id="kh-filter" placeholder="ends with"></div>
+        <input id="kh-max-len" type="number" min="2" placeholder="max" title="max length"><input id="kh-filter" placeholder="ends with"></div>
       <button id="kh-lists-btn">Word lists</button>
       <div id="kh-lists" style="display:none">
         <label><input type="checkbox" id="kh-base"> Base dictionary</label>
         <label><input type="checkbox" id="kh-auto"> Auto: use lists named like room packs</label>
         <div id="kh-packs"></div>
         <div id="kh-custom"></div>
+        <div id="kh-addrow"><input id="kh-add" placeholder="add a word the game accepts"><button id="kh-add-btn">+</button></div>
+        <div id="kh-bans"></div>
         <button id="kh-import">Import .txt (one word per line)</button>
         <input type="file" id="kh-file" accept=".txt,text/plain" multiple style="display:none">
       </div>
@@ -103,6 +109,7 @@
   function renderLists() {
     $('#kh-base').checked = cfg.base;
     $('#kh-auto').checked = cfg.auto;
+    $('#kh-bans').textContent = cfg.banned.length ? 'Banned words: ' + cfg.banned.length + ' (click to clear)' : '';
     $('#kh-packs').textContent = packs.length ? 'Room packs: ' + packs.join(', ') : 'Room packs: none detected';
     const box = $('#kh-custom'); box.innerHTML = '';
     cfg.lists.forEach((l, i) => {
@@ -117,6 +124,18 @@
       row.append(lab, del); box.appendChild(row);
     });
   }
+  tap($('#kh-bans'), () => { if (confirm('Clear all banned words?')) { cfg.banned = []; saveCfg(); rebuild(); renderLists(); render(); } });
+  function addWord() {
+    const w = $('#kh-add').value.trim();
+    if (!/^[가-힣]{2,}$/.test(w)) { note('Enter a Hangul word (2+ syllables).'); return; }
+    let mine = cfg.lists.find(l => l.always);
+    if (!mine) cfg.lists.push(mine = { name: 'My words', enabled: true, always: true, words: [] });
+    if (!mine.words.includes(w)) mine.words.push(w);
+    cfg.banned = cfg.banned.filter(x => x !== w);
+    saveCfg(); rebuild(); renderLists(); render(); $('#kh-add').value = '';
+  }
+  tap($('#kh-add-btn'), addWord);
+  $('#kh-add').addEventListener('keydown', (e) => { if (e.key === 'Enter') addWord(); e.stopPropagation(); });
   tap($('#kh-lists-btn'), () => { const l = $('#kh-lists'); l.style.display = l.style.display === 'none' ? 'flex' : 'none'; });
   $('#kh-auto').onchange = () => { cfg.auto = $('#kh-auto').checked; saveCfg(); rebuild(); render(); };
   $('#kh-base').onchange = () => { cfg.base = $('#kh-base').checked; saveCfg(); rebuild(); render(); };
@@ -146,8 +165,8 @@
     const ch = $('#kh-in').value.trim() || cur;
     $('#kh-char').textContent = ch.length > 1 ? ch[0] + '(' + ch.slice(1) + ')' : ch;
     if (!ch) { list.textContent = 'Waiting for a letter...'; return; }
-    const minLen = +$('#kh-min-len').value || 2, end = $('#kh-filter').value.trim(), mode = $('#kh-sort').value;
-    let ws = [...new Set([...ch].flatMap(starts))].flatMap(c => index.get(c) || []).filter(w => w.length >= minLen && !used.has(w) && (!end || w.endsWith(end)));
+    const minLen = +$('#kh-min-len').value || 2, maxLen = +$('#kh-max-len').value || 0, end = $('#kh-filter').value.trim(), mode = $('#kh-sort').value;
+    let ws = [...new Set([...ch].flatMap(starts))].flatMap(c => index.get(c) || []).filter(w => w.length >= minLen && (!maxLen || w.length <= maxLen) && !used.has(w) && (!end || w.endsWith(end)));
     const rows = ws.map(w => ({ w, f: followers(w) }));
     if (mode === 'abc') rows.sort((a, b) => a.w.localeCompare(b.w, 'ko'));
     else if (mode === 'kill') rows.sort((a, b) => a.f - b.f || b.w.length - a.w.length);
@@ -158,8 +177,10 @@
       const d = document.createElement('div');
       const s = document.createElement('span'); s.className = 'kh-w'; s.textContent = w;
       const n = document.createElement('small'); n.textContent = f;
-      d.append(s, n);
-      d.title = 'Click: copy + fill input. Right-click: mark used';
+      const x = document.createElement('span'); x.className = 'kh-x'; x.textContent = '\u2715'; x.title = 'Game rejected this word: ban it';
+      tap(x, () => { cfg.banned.push(w); saveCfg(); rebuild(); renderLists(); render(); });
+      d.append(s, n, x);
+      d.title = 'Click: copy + fill input. Right-click: mark used. x: game rejected it (ban)';
       d.onclick = () => { navigator.clipboard?.writeText(w).catch(() => {}); const i = document.querySelector('.game-input input, #Talk'); if (i) { i.value = w; i.focus(); } };
       d.oncontextmenu = (e) => { e.preventDefault(); used.add(w); render(); };
       list.appendChild(d);
@@ -167,7 +188,7 @@
     if (!rows.length) list.textContent = 'No words.';
   }
   function refresh(force) { render(); }
-  for (const id of ['#kh-in', '#kh-sort', '#kh-min-len', '#kh-filter']) $(id).addEventListener('input', render);
+  for (const id of ['#kh-in', '#kh-sort', '#kh-min-len', '#kh-max-len', '#kh-filter']) $(id).addEventListener('input', render);
 
   // ---------- screen reading ----------
   // Kkutu shows the required letter in .jjo-display (e.g. "가" or "가(나)").

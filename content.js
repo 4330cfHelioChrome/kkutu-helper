@@ -87,7 +87,7 @@
   const p = document.createElement('div');
   p.id = 'kh-panel';
   p.innerHTML = `
-    <div id="kh-head"><span>Kkutu Helper <small style="font-weight:normal;color:#999">v1.7.2</small> <span id="kh-char"></span></span><span><button id="kh-pick" title="Pick the on-screen letter">Pick</button><button id="kh-min">_</button></span></div>
+    <div id="kh-head"><span>Kkutu Helper <small style="font-weight:normal;color:#999">v1.8.0</small> <span id="kh-char"></span></span><span><button id="kh-pick" title="Pick the on-screen letter">Pick</button><button id="kh-min">_</button></span></div>
     <div id="kh-src"></div>
     <div id="kh-count" style="font-size:11px;color:#999"></div>
     <div id="kh-body" style="display:contents">
@@ -174,7 +174,8 @@
   addEventListener('mousemove', (e) => { if (drag) { p.style.left = e.clientX - drag[0] + 'px'; p.style.top = e.clientY - drag[1] + 'px'; p.style.right = 'auto'; } });
   addEventListener('mouseup', () => (drag = null));
 
-  const used = new Set();
+  const used = new Set(); // marked by hand (right-click)
+  let autoUsed = new Set(), usedKey = ''; // read from the game's word history
   let cur = '';
 
   function render() { try { renderInner(); } catch (e) { $('#kh-list').textContent = 'Error: ' + e.message; } }
@@ -189,7 +190,7 @@
     if (!ch && !topic) { list.textContent = 'Waiting for a letter...'; return; }
     const srcs = [...new Set([...ch].flatMap(starts))];
     const minLen = +$('#kh-min-len').value || 2, maxLen = +$('#kh-max-len').value || 0, end = $('#kh-filter').value.trim(), mode = $('#kh-sort').value;
-    let ws = (topic ? (ch ? customAll.filter(w => srcs.includes(w[0])) : customAll) : srcs.flatMap(c => index.get(c) || [])).filter(w => w.length >= minLen && (!maxLen || w.length <= maxLen) && !used.has(w) && (!end || w.endsWith(end)));
+    let ws = (topic ? (ch ? customAll.filter(w => srcs.includes(w[0])) : customAll) : srcs.flatMap(c => index.get(c) || [])).filter(w => w.length >= minLen && (!maxLen || w.length <= maxLen) && !used.has(w) && !autoUsed.has(w) && (!end || w.endsWith(end)));
     const shield = shieldOn || $('#kh-shield-force').checked;
     const hideKill = shield && $('#kh-shield-hide').checked;
     $('#kh-shield-state').textContent = shield ? 'Shield ON' + (hideKill ? ': killer words hidden' : '') : '';
@@ -297,6 +298,13 @@
   function detectPacks() {
     return [...document.querySelectorAll('li > div.truncate')].filter(d => d.querySelector(':scope > i[style*="mask-image"]')).map(d => d.textContent.trim()).filter(Boolean);
   }
+  // Word history: <li><div class='flex ...'><span>#2</span><div class='... break-all ...'>태안-반도</div>...
+  // Syllable-break marks ('-', '^') are removed. An empty history means the round has not started.
+  function detectUsed() {
+    return [...document.querySelectorAll('li > div.flex > div.break-all')]
+      .filter(d => d.parentElement.querySelector(':scope > span'))
+      .map(d => d.textContent.trim().replace(/[-^\s]/g, '').toLowerCase()).filter(Boolean);
+  }
   let packsKey = '';
   // Shield (보호막): the page shows a lucide 'diamond-minus' svg icon while a shield is active
   let shieldOn = false;
@@ -304,6 +312,11 @@
   function tickInner() {
     const sh = !!document.querySelector('svg.lucide-diamond-minus');
     if (sh !== shieldOn) { shieldOn = sh; render(); }
+    const us = detectUsed();
+    if (us.join('|') !== usedKey) {
+      if (usedKey && !us.length) used.clear(); // history emptied: a new round
+      usedKey = us.join('|'); autoUsed = new Set(us); render();
+    }
     const pk = detectPacks();
     if (pk.join('|') !== packsKey) { packsKey = pk.join('|'); packs = pk; rebuild(); renderLists(); render(); }
     const c = readChar();

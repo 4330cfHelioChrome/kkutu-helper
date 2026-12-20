@@ -70,3 +70,10 @@ On first run it downloads `words.txt` from this repo and caches it with `GM_setV
 - The panel header shows the version (e.g. `v1.7.2`). If it is older, update the script/extension.
 - The line under the header shows errors; "Indexed words" shows how many words loaded. 0 or "list not loaded" means the word list download failed.
 - Tampermonkey: if a bad list was cached, it is re-downloaded automatically. To force it, reinstall the script or clear its storage.
+
+## Auto-typer (local mock game only)
+For testing the helper's ranking and duplicate filtering without a live server. It is NOT part of the extension or userscript and refuses to run unless the page sets `window.__KH_MOCK`.
+1. In the repo folder run `python3 -m http.server 8765`.
+2. Open `http://localhost:8765/tools/mock-game.html` in Chrome with the extension loaded, or use the page as-is (it loads `content.js` itself).
+3. Tick "Auto-type" (bottom-left) and set CPM (keystrokes per minute). It types the helper's top-ranked word (missions first, used words excluded, current sort) and presses Enter each turn; a scripted opponent replies.
+Files: `tools/mock-game.html`, `tools/autotype.js`.

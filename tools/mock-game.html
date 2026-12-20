@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>Kkutu mock game (local test only)</title>
+<style>body{font:16px sans-serif;background:#1b1e27;color:#e8eaf0;padding:20px;max-width:420px}
+.mx-auto{font-size:48px;text-align:center}ul{list-style:none;padding:0}li{display:flex;gap:8px}input{width:100%;font-size:18px;padding:6px}</style></head>
+<body>
+<h3>Mock game (local test only)</h3>
+<div class="mx-auto" id="letter">가</div>
+<input id="mock-input" autocomplete="off" placeholder="type a word + Enter">
+<div id="msg"></div>
+<ul id="hist"></ul>
+<script>
+// Serve the repo root over HTTP (python3 -m http.server) and open /tools/mock-game.html
+window.__KH_MOCK = true;
+window.chrome = { runtime: { getURL: p => '/' + p } }; // lets content.js load the word lists
+let words = new Set(), used = [], n = 0, letter = '가';
+fetch('/words.txt').then(r => r.text()).then(t => { words = new Set(t.split('\n').filter(w => w.length > 1)); });
+const $ = id => document.getElementById(id);
+function push(w, who) { n++; used.push(w); const li = document.createElement('li');
+  li.innerHTML = '<span>#' + n + '</span><div class="break-all"></div><small>' + who + '</small>'; li.children[1].textContent = w; $('hist').prepend(li); }
+function opponent() { // opponent plays a random unused word after 1.5s
+  setTimeout(() => { const c = [...words].filter(w => w[0] === letter && !used.includes(w)); if (!c.length) { $('msg').textContent = 'opponent has no word'; return; }
+    const w = c[Math.floor(Math.random() * c.length)]; push(w, 'opp'); letter = w[w.length - 1]; $('letter').textContent = letter; }, 1500); }
+$('mock-input').addEventListener('keydown', e => { if (e.key !== 'Enter') return; const w = e.target.value.trim(); e.target.value = '';
+  if (!words.has(w) || w[0] !== letter || used.includes(w)) { $('msg').textContent = 'REJECTED: ' + w; return; }
+  $('msg').textContent = 'OK: ' + w; push(w, 'me'); letter = w[w.length - 1]; $('letter').textContent = letter; opponent(); });
+</script>
+<script src="/content.js"></script>
+<script src="/tools/autotype.js"></script>
+</body></html>
